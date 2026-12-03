@@ -8,3 +8,4 @@ backup-config/
 ui-concepts*.html
 ui-styles.html
 *.iss.bak
+worker/.wrangler/
