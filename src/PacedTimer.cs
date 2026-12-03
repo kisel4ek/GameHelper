@@ -32,18 +32,37 @@ namespace GameHelper
 
         private delegate void TimeProc(uint id, uint msg, IntPtr user, IntPtr dw1, IntPtr dw2);
 
-        public bool Enabled { get { return _id != 0; } }
+        public bool Enabled { get { return _id != 0 || (_fallback != null && _fallback.Enabled); } }
+
+        private Timer _fallback; // запасной WinForms-таймер, если timeSetEvent недоступен
+
+        private void StartFallback()
+        {
+            if (_fallback == null)
+            {
+                _fallback = new Timer();
+                _fallback.Interval = Math.Max(1, Interval);
+                _fallback.Tick += delegate { if (Tick != null) Tick(this, EventArgs.Empty); };
+            }
+            _fallback.Start();
+        }
 
         public void Start()
         {
+            if (_fallback != null) { _fallback.Start(); return; }
             if (_id != 0) return;
             Router.Init();
             _proc = OnNativeTick;
             _id = timeSetEvent((uint)Math.Max(1, Interval), 1, _proc, IntPtr.Zero, 1 /* TIME_PERIODIC */);
+            if (_id != 0)
+                Router.Register(_id, this);
+            else
+                StartFallback(); // мультимедийный таймер недоступен — не оставляем UI без анимаций
         }
 
         public void Stop()
         {
+            if (_fallback != null) { _fallback.Stop(); return; }
             if (_id == 0) return;
             uint id = _id;
             _id = 0;
@@ -54,6 +73,7 @@ namespace GameHelper
         public void Dispose()
         {
             Stop();
+            if (_fallback != null) { _fallback.Dispose(); _fallback = null; }
         }
 
         private void OnNativeTick(uint id, uint msg, IntPtr user, IntPtr w, IntPtr l)
