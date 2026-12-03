@@ -27,7 +27,7 @@ namespace GameHelper
     internal static class Updater
     {
         /// <summary>Версия этой сборки — именно она уходит на сервер при публикации.</summary>
-        public const string Current = "4.3.0";
+        public const string Current = "1.0.0";
 
         private static readonly HttpClient Http = CreateClient();
         private static readonly JavaScriptSerializer Serializer = new JavaScriptSerializer();

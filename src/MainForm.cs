@@ -151,10 +151,7 @@ namespace GameHelper
         private static readonly float[] TopTabWidths = new float[] { 68f, 104f, 78f, 68f };
         private static readonly int[][] TopTabPages = new int[][]
         {
-            new int[] { 10, 1, 2, 4 },
-            new int[] { 0, 6 },
-            new int[] { 8 },
-            new int[] { 9 }
+            new int[] { 0, 1, 2, 6, 4, 8, 9, 10 }
         };
         private static readonly Color[] ThemeSwatches = new Color[]
         {
@@ -904,7 +901,7 @@ namespace GameHelper
             if (mode == ActionNone) return;
 
             RectangleF r = SidebarActionRect();
-            float radius = r.Height / 2f;
+            float radius = 14f;
             Color mint = Theme.Text;
             bool running = mode == ActionDownloading || mode == ActionPublishing;
             bool done = mode == ActionPublished;
@@ -1069,11 +1066,11 @@ namespace GameHelper
             Theme.DrawText(g, "РАЗДЕЛЫ", Theme.MonoSmall, Theme.MutedDim, 18f, 66f);
 
             // Скользящая белая капсула активного раздела.
-            float slideY = 90f + _navVisual * 46f;
-            RectangleF pill = new RectangleF(10f, slideY, 176f, 42f);
-            using (GraphicsPath pp = Theme.RoundRect(pill, 21f))
+            float slideY = 90f + _navVisual * 44f;
+            RectangleF pill = new RectangleF(10f, slideY, 176f, 40f);
+            using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
             using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.Text, 238))) g.FillPath(b, pp);
-            using (GraphicsPath pp = Theme.RoundRect(pill, 21f))
+            using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
             using (LinearGradientBrush edge = new LinearGradientBrush(
                 new RectangleF(pill.X, pill.Y, pill.Width, pill.Height * 2f),
                 Color.FromArgb(130, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
@@ -1088,7 +1085,7 @@ namespace GameHelper
                 bool hover = i == _hoverNav && !active;
                 if (hover)
                 {
-                    using (GraphicsPath hpath = Theme.RoundRect(r, r.Height / 2f))
+                    using (GraphicsPath hpath = Theme.RoundRect(r, 14f))
                     using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, 14)))
                         g.FillPath(brush, hpath);
                 }
@@ -1322,8 +1319,7 @@ namespace GameHelper
         {
             int item = NavOrdinal(index);
             if (item < 0) return RectangleF.Empty;
-            if (Theme.IsLiquid) return new RectangleF(10f, 90f + item * 44f, 176f, 40f);
-            return new RectangleF(10f, 90f + item * 46f, 176f, 42f);
+            return new RectangleF(10f, 90f + item * 44f, 176f, 40f);
         }
 
         private int NavIndexAt(int x, int y)
@@ -1493,58 +1489,15 @@ namespace GameHelper
 
                 private void DrawPropertyTabs(Graphics g)
         {
-            // Сегментированная группа в шапке: общая стеклянная подложка,
-            // активная вкладка — белая капсула.
-            int selected = PropertyTabForPage(_activeIndex);
-            float x = SidebarWidth + TabBandLeft;
-            float top = TabBandTop;
-            float h = PropertyTabsHeight - 2f;
-
-            RectangleF band = new RectangleF(x - 6f, top - 4f, TotalTabWidth() + 12f, h + 8f);
-            using (GraphicsPath bandPath = Theme.RoundRect(band, band.Height / 2f))
-            {
-                using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.SurfaceRaised, Theme.IsLight ? 120 : 90)))
-                    g.FillPath(brush, bandPath);
-                using (Pen edge = new Pen(Theme.Alpha(Color.White, 16), 1f))
-                    g.DrawPath(edge, bandPath);
-            }
-
-            for (int i = 0; i < TopTabLabels.Length; i++)
-            {
-                RectangleF tab = new RectangleF(x, top, TopTabWidths[i], h);
-                bool active = i == selected;
-                bool hover = i == _hoverTopTab;
-                float pr = tab.Height / 2f;
-                if (active)
-                {
-                    using (GraphicsPath path = Theme.RoundRect(tab, pr))
-                    {
-                        using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, 240)))
-                            g.FillPath(brush, path);
-                        using (Pen p = new Pen(Theme.Alpha(Color.White, 120), 1f))
-                            g.DrawPath(p, path);
-                    }
-                }
-                else if (hover)
-                {
-                    using (GraphicsPath path = Theme.RoundRect(tab, pr))
-                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, 18)))
-                        g.FillPath(brush, path);
-                }
-                Theme.DrawTextCentered(g, TopTabLabels[i], active ? Theme.SmallBold : Theme.Tiny,
-                    active ? Theme.BgDeep : (hover ? Theme.TextSoft : Theme.Muted), tab);
-                x += TopTabWidths[i] + 4f;
-            }
+            // Вкладки убраны: все разделы живут в левом меню.
         }
 
         private static float TotalTabWidth()
         {
-            float w = 0f;
-            for (int i = 0; i < TopTabWidths.Length; i++) w += TopTabWidths[i];
-            return w + (TopTabWidths.Length - 1) * 4f;
+            return 0f;
         }
 
-private int PropertyTabForPage(int page)
+        private int PropertyTabForPage(int page)
         {
             for (int tab = 0; tab < TopTabPages.Length; tab++)
             {
@@ -1557,17 +1510,7 @@ private int PropertyTabForPage(int page)
 
         private int TopTabIndexAt(int x, int y)
         {
-            float top = TabBandTop;
-            float bottom = top + PropertyTabsHeight - 2f;
-            if (y < top || y >= bottom || x < SidebarWidth) return -1;
-            float left = SidebarWidth + TabBandLeft;
-            for (int i = 0; i < TopTabWidths.Length; i++)
-            {
-                RectangleF tab = new RectangleF(left, top, TopTabWidths[i], bottom - top);
-                if (tab.Contains(x, y)) return i;
-                left += TopTabWidths[i] + 4f;
-            }
-            return -1;
+            return -1; // вкладки убраны — навигация только через левое меню
         }
 
         private void DrawHeader(Graphics g)
@@ -3036,7 +2979,6 @@ private int PropertyTabForPage(int page)
             else if (e.Y < HeaderHeight && e.X >= SidebarWidth && topTab < 0) Cursor = Cursors.SizeAll;
             else Cursor = Cursors.Default;
             if (changed) Invalidate(new Rectangle(0, 0, SidebarWidth, Height));
-            if (tabChanged) Invalidate(new Rectangle(SidebarWidth, (int)TabBandTop - 6, Width - SidebarWidth, PropertyTabsHeight + 10));
             base.OnMouseMove(e);
         }
 

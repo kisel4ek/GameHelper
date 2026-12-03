@@ -313,7 +313,7 @@ namespace GameHelper
         public bool Plate = false;
         public float PlateRadius = 10f;
         public Color PlateColor = Theme.ControlBg;
-        public float PlatePad = 12f;
+        public float PlatePad = 16f;
 
         private Rectangle _plateClipBounds;
 
@@ -425,7 +425,7 @@ namespace GameHelper
         // Specular-блик рисует сама страница, а при его движении сбрасываются
         // снапшоты фона только у контролов, попавших в пятно — иначе блик
         // «запекается» в фон и оставляет шлейфы.
-        private const float SpecRadius = 96f;
+        private const float SpecRadius = 70f;
 
         private float _specAlpha;
         private RectangleF _hotCard;
