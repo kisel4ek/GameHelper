@@ -108,6 +108,12 @@ namespace GameHelper
         private float _slideProgress;
         private int _slideStart;
         private float _navVisual;
+
+        // Плавное появление/исчезновение подсветки пункта меню (60 FPS).
+        private Timer _hoverTimer;
+        private float _hoverAmount;
+        private int _hoverPrev = -1;
+        private int _hoverStart;
         private int _navTarget;
         private float _navFrom;
         private int _navStart;
@@ -344,6 +350,10 @@ namespace GameHelper
             _navTimer = new Timer();
             _navTimer.Interval = Anim.FrameMs;
             _navTimer.Tick += OnNavTick;
+
+            _hoverTimer = new Timer();
+            _hoverTimer.Interval = Anim.FrameMs;
+            _hoverTimer.Tick += OnHoverTick;
 
             ColorGrade.RestoreStale();
             ColorGrade.Capture();
@@ -738,6 +748,54 @@ namespace GameHelper
             _pageHost.Invalidate();
         }
 
+        private void OnHoverTick(object sender, EventArgs e)
+        {
+            if (!Anim.Smooth)
+            {
+                _hoverAmount = _hoverNav >= 0 ? 1f : 0f;
+                _hoverTimer.Stop();
+            }
+            else
+            {
+                float target = _hoverNav >= 0 ? 1f : 0f;
+                _hoverAmount = Anim.Approach(_hoverAmount, target, 0.28f);
+                if (Math.Abs(_hoverAmount - target) < 0.01f)
+                {
+                    _hoverAmount = target;
+                    _hoverTimer.Stop();
+                }
+            }
+            Invalidate(NavItemDirty());
+        }
+
+        /// <summary>Область перерисовки ховера: старый и новый пункты меню.</summary>
+        private Rectangle NavItemDirty()
+        {
+            Rectangle r = Rectangle.Empty;
+            if (_hoverNav >= 0)
+            {
+                RectangleF f = NavRect(_hoverNav);
+                if (!f.IsEmpty) r = Rectangle.Round(f);
+            }
+            if (_hoverPrev >= 0 && _hoverPrev != _hoverNav)
+            {
+                RectangleF f = NavRect(_hoverPrev);
+                if (!f.IsEmpty)
+                {
+                    Rectangle o = Rectangle.Round(f);
+                    r = r.IsEmpty ? o : Rectangle.Union(r, o);
+                }
+            }
+            if (!r.IsEmpty) r.Inflate(2, 2);
+            return r;
+        }
+
+        private void StartHoverAnim()
+        {
+            _hoverStart = Environment.TickCount;
+            if (_hoverTimer != null && !_hoverTimer.Enabled) _hoverTimer.Start();
+        }
+
         private void OnNavTick(object sender, EventArgs e)
         {
             if (!Anim.Smooth)
@@ -1082,15 +1140,18 @@ namespace GameHelper
                 int i = visiblePages[item];
                 RectangleF r = NavRect(i);
                 bool active = i == _activeIndex;
-                bool hover = i == _hoverNav && !active;
-                if (hover)
+                float hoverA = 0f;
+                if (i == _hoverNav && !active) hoverA = _hoverAmount;
+                else if (i == _hoverPrev && !active && _hoverNav < 0) hoverA = 1f - _hoverAmount;
+                if (hoverA > 0.01f)
                 {
                     using (GraphicsPath hpath = Theme.RoundRect(r, 14f))
-                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, 14)))
+                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, (int)(14f * hoverA))))
                         g.FillPath(brush, hpath);
                 }
 
-                Color fg = active ? Theme.BgDeep : (hover ? Theme.TextSoft : Theme.Muted);
+                Color fg = active ? Theme.BgDeep
+                    : (hoverA > 0.01f ? Theme.Mix(Theme.Muted, Theme.TextSoft, hoverA) : Theme.Muted);
                 DrawNavIcon(g, i, r.X + 24f, r.Y + r.Height / 2f, fg);
                 Theme.DrawText(g, NavLabels[i], active ? Theme.BodyBold : Theme.Body, fg, r.X + 50f, r.Y + 11f);
             }
@@ -2970,7 +3031,12 @@ namespace GameHelper
 
             int nav = e.X < SidebarWidth && !overAction ? NavIndexAt(e.X, e.Y) : -1;
             bool changed = nav != _hoverNav;
-            _hoverNav = nav;
+            if (changed)
+            {
+                _hoverPrev = _hoverNav;
+                _hoverNav = nav;
+                StartHoverAnim();
+            }
             int topTab = e.X >= SidebarWidth ? TopTabIndexAt(e.X, e.Y) : -1;
             bool tabChanged = topTab != _hoverTopTab;
             _hoverTopTab = topTab;
@@ -2978,7 +3044,7 @@ namespace GameHelper
             else if (nav >= 0 || topTab >= 0) Cursor = Cursors.Hand;
             else if (e.Y < HeaderHeight && e.X >= SidebarWidth && topTab < 0) Cursor = Cursors.SizeAll;
             else Cursor = Cursors.Default;
-            if (changed) Invalidate(new Rectangle(0, 0, SidebarWidth, Height));
+            if (changed) Invalidate(NavItemDirty());
             base.OnMouseMove(e);
         }
 
@@ -2986,9 +3052,10 @@ namespace GameHelper
         {
             if (_hoverNav != -1 || _sidebarActionHover)
             {
+                _hoverPrev = _hoverNav;
                 _hoverNav = -1;
                 _sidebarActionHover = false;
-                Invalidate(new Rectangle(0, 0, SidebarWidth, Height));
+                StartHoverAnim();
             }
             if (_hoverTopTab != -1)
             {
