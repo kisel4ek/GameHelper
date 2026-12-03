@@ -17,7 +17,7 @@ namespace GameHelper
     /// </summary>
     internal sealed class CircleButton : BufferedControl
     {
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         private float _hover;
         private bool _hoverTarget;
         private bool _busy;
@@ -37,7 +37,7 @@ namespace GameHelper
             Size = new Size(38, 38);
             SetStyle(ControlStyles.SupportsTransparentBackColor, true);
 
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += delegate
             {

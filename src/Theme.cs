@@ -523,13 +523,13 @@ namespace GameHelper
                     {
                         rp.AddEllipse(ring.Center.X - ring.Radius, ring.Center.Y - ring.Radius,
                             ring.Radius * 2f, ring.Radius * 2f);
-                        using (Pen p = new Pen(Alpha(Color.White, (int)(110f * fade)), 10f + 6f * fade))
+                        using (Pen p = new Pen(Alpha(Color.White, (int)(78f * fade)), 7f + 4f * fade))
                         {
                             p.StartCap = LineCap.Round;
                             p.EndCap = LineCap.Round;
                             g.DrawPath(p, rp);
                         }
-                        using (Pen inner = new Pen(Alpha(Color.White, (int)(50f * fade)), 3f))
+                        using (Pen inner = new Pen(Alpha(Color.White, (int)(34f * fade)), 2.5f))
                         {
                             float r2 = ring.Radius * 0.86f;
                             g.DrawEllipse(inner, ring.Center.X - r2, ring.Center.Y - r2, r2 * 2f, r2 * 2f);

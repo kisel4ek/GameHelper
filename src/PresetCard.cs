@@ -12,7 +12,7 @@ namespace GameHelper
         private float _selectedAmount;
         private float _hoverTarget;
         private float _selectedTarget;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         public readonly CrosshairPreset Preset;
 
         public PresetCard(CrosshairPreset preset)
@@ -22,7 +22,7 @@ namespace GameHelper
             TabStop = false;
             Size = new Size(118, 74);
 
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
         }
@@ -185,7 +185,7 @@ namespace GameHelper
     internal sealed class PreviewControl : BufferedControl
     {
         private readonly CrosshairSettings _settings;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         private float _phase;
 
         public PreviewControl(CrosshairSettings settings)
@@ -194,7 +194,7 @@ namespace GameHelper
             SetStyle(ControlStyles.UserPaint, true);
             Size = new Size(590, 262);
 
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = 45;
             _anim.Tick += delegate
             {

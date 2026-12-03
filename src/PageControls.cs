@@ -55,7 +55,7 @@ namespace GameHelper
         private const int PressInMs = 80;
         private const int PressOutMs = 210;
 
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         private float _hover;
         private float _hoverFrom;
         private float _hoverTo;
@@ -93,7 +93,7 @@ namespace GameHelper
             Height = 36;
             Cursor = Cursors.Hand;
             TabStop = true;
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
             // Углы пилюли никогда не рисуются: Region отсекает всё вне формы.
@@ -430,12 +430,13 @@ namespace GameHelper
         private float _specAlpha;
         private RectangleF _hotCard;
         private RectangleF _blobRect;
-        private Timer _specTimer;
+        private int _specLastTick;
+        private PacedTimer _specTimer;
         private bool _specSuppressed;
 
         // Волна от нажатия кнопки: кольцо летит от центра кнопки во все стороны,
         // огонёк при этом коротко разгорается шире.
-        private const int RippleMs = 560;
+        private const int RippleMs = 660;
         private int _rippleStart;
         private int _boostStart;
         private RectangleF _rippleSource;
@@ -493,7 +494,7 @@ namespace GameHelper
                             maxDist = Math.Max(maxDist, (float)Math.Sqrt(dx * dx + dy * dy));
                         }
                     ring.Center = c;
-                    ring.Radius = 8f + (maxDist + 40f) * Anim.EaseOutCubic(rt);
+                    ring.Radius = 6f + (maxDist * 0.72f + 16f) * Anim.EaseSmooth(rt);
                     ring.Alpha = 1f - rt;
                 }
             }
@@ -516,7 +517,7 @@ namespace GameHelper
         {
             if (_specTimer == null)
             {
-                _specTimer = new Timer();
+                _specTimer = new PacedTimer();
                 _specTimer.Interval = Anim.FrameMs;
                 _specTimer.Tick += OnSpecTick;
             }
@@ -557,7 +558,11 @@ namespace GameHelper
             _hotCard = hit;
 
             float target = _hotCard.IsEmpty ? 0f : 1f;
-            float next = Anim.Approach(_specAlpha, target, 0.22f);
+            int now = Environment.TickCount;
+            float dt = _specLastTick == 0 ? (float)Anim.FrameMs : (now - _specLastTick);
+            _specLastTick = now;
+            if (dt > 120f) dt = 120f;
+            float next = Anim.ApproachFactor(_specAlpha, target, Anim.Factor(dt, 0.22f));
 
             RectangleF blob = _hotCard.IsEmpty ? RectangleF.Empty : BlobRect();
             bool blobMoved = blob != _blobRect;
@@ -610,8 +615,8 @@ namespace GameHelper
                     float dx = cornersX[i] - c.X, dy = cornersY[j] - c.Y;
                     maxDist = Math.Max(maxDist, (float)Math.Sqrt(dx * dx + dy * dy));
                 }
-            float r = 8f + (maxDist + 40f) * Anim.EaseOutCubic(t);
-            const float band = 22f;
+            float r = 6f + (maxDist * 0.72f + 16f) * Anim.EaseSmooth(t);
+            const float band = 18f;
             return new RectangleF(c.X - r - band, c.Y - r - band, (r + band) * 2f, (r + band) * 2f);
         }
 
@@ -635,6 +640,8 @@ namespace GameHelper
         /// <summary>Волна от нажатой кнопки: центр — кнопка, карточка — та, где она лежит.</summary>
         public void RequestRipple(RectangleF source)
         {
+            _specLastTick = Environment.TickCount; // сброс dt: первый кадр волны без скачка
+
             if (_specSuppressed || !Visible) return;
             _rippleSource = source;
             _rippleCard = RectangleF.Empty;
@@ -652,10 +659,10 @@ namespace GameHelper
         private float BlobScale()
         {
             if (_boostStart <= 0) return 1f;
-            float t = Anim.Progress(_boostStart, 340);
+            float t = Anim.Progress(_boostStart, 460);
             if (t >= 1f) { _boostStart = 0; return 1f; }
-            float tri = 1f - Math.Abs(2f * t - 1f); // 0 → 1 → 0
-            return 1f + 0.55f * Anim.EaseOutCubic(tri);
+            float sine = (float)Math.Sin(Math.PI * t); // мягкий подъём и спад без излома
+            return 1f + 0.32f * sine;
         }
 
         /// <summary>Отключает блики (например, на время захвата страницы для слайда).</summary>

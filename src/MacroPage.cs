@@ -38,7 +38,7 @@ namespace GameHelper
         }
 
         // Появление нового шага: выезд на 12 px за 160 мс.
-        private readonly Timer _stepAnim;
+        private readonly PacedTimer _stepAnim;
         private int _stepStart;
         private int _stepIndex = -1;
 
@@ -51,7 +51,7 @@ namespace GameHelper
             _prefs = prefs;
             MacroConfig macro = _prefs.Macro;
 
-            _stepAnim = new Timer();
+            _stepAnim = new PacedTimer();
             _stepAnim.Interval = Anim.FrameMs;
             _stepAnim.Tick += delegate
             {

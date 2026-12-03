@@ -92,9 +92,9 @@ namespace GameHelper
         private readonly IconButton _minimizeButton;
         private readonly IconButton _closeButton;
         private readonly Timer _saveTimer;
-        private readonly Timer _introTimer;
-        private readonly Timer _pageTimer;
-        private readonly Timer _navTimer;
+        private readonly PacedTimer _introTimer;
+        private readonly PacedTimer _pageTimer;
+        private readonly PacedTimer _navTimer;
         private readonly Timer _fitTimer;
         private readonly Timer _filterTimer;
         private readonly Timer _licenseTimer;
@@ -110,10 +110,11 @@ namespace GameHelper
         private float _navVisual;
 
         // Плавное появление/исчезновение подсветки пункта меню (60 FPS).
-        private Timer _hoverTimer;
+        private PacedTimer _hoverTimer;
         private float _hoverAmount;
         private int _hoverPrev = -1;
         private int _hoverStart;
+        private int _hoverLastTick;
         private int _navTarget;
         private float _navFrom;
         private int _navStart;
@@ -339,19 +340,19 @@ namespace GameHelper
                 ConfigStore.SavePresets(_presets, _selectedId, _prefs);
             };
 
-            _introTimer = new Timer();
+            _introTimer = new PacedTimer();
             _introTimer.Interval = Anim.FrameMs;
             _introTimer.Tick += OnIntroTick;
 
-            _pageTimer = new Timer();
+            _pageTimer = new PacedTimer();
             _pageTimer.Interval = Anim.FrameMs;
             _pageTimer.Tick += OnPageTick;
 
-            _navTimer = new Timer();
+            _navTimer = new PacedTimer();
             _navTimer.Interval = Anim.FrameMs;
             _navTimer.Tick += OnNavTick;
 
-            _hoverTimer = new Timer();
+            _hoverTimer = new PacedTimer();
             _hoverTimer.Interval = Anim.FrameMs;
             _hoverTimer.Tick += OnHoverTick;
 
@@ -758,13 +759,19 @@ namespace GameHelper
             else
             {
                 float target = _hoverNav >= 0 ? 1f : 0f;
-                _hoverAmount = Anim.Approach(_hoverAmount, target, 0.28f);
+                int now = Environment.TickCount;
+                float dt = _hoverStart == 0 ? (float)Anim.FrameMs : (now - _hoverLastTick);
+                _hoverLastTick = now;
+                if (dt > 120f) dt = 120f;
+                _hoverAmount = Anim.ApproachFactor(_hoverAmount, target, Anim.Factor(dt, 0.28f));
                 if (Math.Abs(_hoverAmount - target) < 0.01f)
                 {
                     _hoverAmount = target;
                     _hoverTimer.Stop();
                 }
             }
+            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ghfps.log"),
+                Environment.TickCount + " " + _hoverAmount.ToString("F3") + System.Environment.NewLine);
             Invalidate(NavItemDirty());
         }
 
@@ -793,6 +800,7 @@ namespace GameHelper
         private void StartHoverAnim()
         {
             _hoverStart = Environment.TickCount;
+            _hoverLastTick = _hoverStart; // первый кадр не должен проскакивать весь переход
             if (_hoverTimer != null && !_hoverTimer.Enabled) _hoverTimer.Start();
         }
 
@@ -806,6 +814,7 @@ namespace GameHelper
                 return;
             }
             // Пружинный перелёт капсулы: лёгкое проскакивание цели за 280 мс.
+            float before = _navVisual;
             float t = Anim.Progress(_navStart, 280);
             _navVisual = _navFrom + (_navTarget - _navFrom) * Anim.EaseOutBack(t);
             if (t >= 1f)
@@ -813,7 +822,12 @@ namespace GameHelper
                 _navVisual = _navTarget;
                 _navTimer.Stop();
             }
-            Invalidate(new Rectangle(0, 0, SidebarWidth, Height));
+            // Полоса между старой и новой позицией капсулы — вместо всего сайдбара.
+            float y1 = 90f + before * 44f;
+            float y2 = 90f + _navVisual * 44f;
+            float top = Math.Min(y1, y2) - 10f;
+            float bottom = Math.Max(y1, y2) + 54f;
+            Invalidate(new Rectangle(0, (int)top, SidebarWidth, (int)(bottom - top)));
         }
 
         private void OnIntroTick(object sender, EventArgs e)

@@ -394,7 +394,7 @@ namespace GameHelper
         private string _lastAnswer = "";
 
         // Анимация кнопки Copy: ховер и вспышка «скопировано».
-        private readonly Timer _copyAnim;
+        private readonly PacedTimer _copyAnim;
         private RectangleF _copyHover;
         private RectangleF _copyFlashRect;
         private int _copyFlashStart;
@@ -412,7 +412,7 @@ namespace GameHelper
         private int _revealIndex = -1;
         private int _revealStart;
         private float _revealHeight;
-        private readonly Timer _revealAnim;
+        private readonly PacedTimer _revealAnim;
 
         private Rectangle _attachRect;
         private byte[] _image;
@@ -427,7 +427,7 @@ namespace GameHelper
         public AiPage()
             : base("AI Ассистент", "Консоль · ответ даёт ваш сервер")
         {
-            _copyAnim = new Timer();
+            _copyAnim = new PacedTimer();
             _copyAnim.Interval = Anim.FrameMs;
             _copyAnim.Tick += delegate
             {
@@ -441,7 +441,7 @@ namespace GameHelper
                 }
             };
 
-            _revealAnim = new Timer();
+            _revealAnim = new PacedTimer();
             _revealAnim.Interval = Anim.FrameMs;
             _revealAnim.Tick += delegate
             {

@@ -41,6 +41,30 @@ namespace GameHelper
             return current + Math.Sign(delta) * maxStep;
         }
 
+        /// <summary>Множитель шага с поправкой на реальную длительность кадра:
+        /// если тик таймера запаздывает, шаг компенсируется — движение остаётся
+        /// равномерным по времени, а не по тикам.</summary>
+        public static float Factor(float dtMs, float perFrameFactor)
+        {
+            float steps = Math.Max(0.25f, dtMs / FrameMs);
+            return 1f - (float)Math.Pow(1.0 - perFrameFactor, steps);
+        }
+
+        public static float ApproachFactor(float current, float target, float factor)
+        {
+            if (!Smooth) return target;
+            float next = current + (target - current) * factor;
+            if (Math.Abs(target - next) < 0.006f) return target;
+            return next;
+        }
+
+        /// <summary>Мягкий старт и мягкий финиш — для волн и крупных эффектов.</summary>
+        public static float EaseSmooth(float t)
+        {
+            t = Math.Max(0f, Math.Min(1f, t));
+            return t * t * (3f - 2f * t);
+        }
+
         public static float EaseOutCubic(float t)
         {
             t = Math.Max(0f, Math.Min(1f, t));

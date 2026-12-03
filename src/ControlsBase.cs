@@ -127,7 +127,7 @@ namespace GameHelper
         private float _hoverTo;
         private int _hoverStart;
         private bool _pressed;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         public TitleIcon Kind;
 
         public IconButton(TitleIcon kind)
@@ -136,7 +136,7 @@ namespace GameHelper
             Cursor = Cursors.Hand;
             Size = new Size(34, 30);
             TabStop = false;
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
             Theme.ClipShape(this, Theme.RadiusSmall);
@@ -259,7 +259,7 @@ namespace GameHelper
         private bool _active;
         private float _hoverAmount;
         private float _hoverTarget;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
 
         public bool Active
         {
@@ -278,7 +278,7 @@ namespace GameHelper
             TabStop = true;
             Size = new Size(220, 44);
 
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
             Theme.ClipShape(this, 0f);
@@ -433,7 +433,7 @@ namespace GameHelper
         private float _hoverFrom;
         private float _hoverTo;
         private int _hoverStart;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         public string Label = "СБРОС";
 
         public LinkButton()
@@ -442,7 +442,7 @@ namespace GameHelper
             Cursor = Cursors.Hand;
             TabStop = false;
             Size = new Size(64, 24);
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
         }
@@ -517,7 +517,7 @@ namespace GameHelper
         private float _hoverFrom;
         private float _hoverTo;
         private int _hoverStart;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         private bool _selected;
         private Color _color;
         private bool _custom;
@@ -535,7 +535,7 @@ namespace GameHelper
             TabStop = false;
             Size = new Size(22, 22);
             BackColor = Color.Transparent;
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
             Theme.ClipShape(this, 11f);

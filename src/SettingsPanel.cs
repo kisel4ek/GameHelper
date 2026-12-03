@@ -18,7 +18,7 @@ namespace GameHelper
         private float _hoverFrom;
         private float _hoverTo;
         private int _hoverStart;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         private readonly string _title;
         private readonly string _suffix;
 
@@ -26,7 +26,7 @@ namespace GameHelper
 
         public LabeledSlider(string title, string suffix, int min, int max, int value)
         {
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
             _title = title;
@@ -226,7 +226,7 @@ namespace GameHelper
         private float _knob;
         private float _knobTarget;
         private readonly string _title;
-        private readonly Timer _anim;
+        private readonly PacedTimer _anim;
         public event EventHandler ValueChanged;
 
         public LabeledToggle(string title, bool on)
@@ -240,7 +240,7 @@ namespace GameHelper
             TabStop = false;
             Cursor = Cursors.Hand;
 
-            _anim = new Timer();
+            _anim = new PacedTimer();
             _anim.Interval = Anim.FrameMs;
             _anim.Tick += OnAnimTick;
         }
@@ -550,7 +550,7 @@ namespace GameHelper
         private readonly LinkButton _reset;
         private readonly ColorSwatch[] _swatches;
         private readonly ColorSwatch _customSwatch;
-        private readonly Timer _tabAnim;
+        private readonly PacedTimer _tabAnim;
         private int _activeTab;
         private int _hoverTab = -1;
         private float _tabVisual;
@@ -676,7 +676,7 @@ namespace GameHelper
             }
             _customSwatch.Click += OnCustomColorClick;
 
-            _tabAnim = new Timer();
+            _tabAnim = new PacedTimer();
             _tabAnim.Interval = 15;
             _tabAnim.Tick += OnTabAnimTick;
 
