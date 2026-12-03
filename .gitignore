@@ -1,0 +1,10 @@
+*.exe
+*.obj
+*.png
+!assets/*.ico
+backup-config/
+*.log
+*.log.*
+ui-concepts*.html
+ui-styles.html
+*.iss.bak

@@ -1,0 +1,14 @@
+name = "plain-lab-f75a"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# KV-биндинг KEYS_DB (создан в дашборде Cloudflare).
+# Без этой секции wrangler при деплое отвязал бы базу ключей.
+[[kv_namespaces]]
+binding = "KEYS_DB"
+id = "1fc3e49728654b5a994cfe7f9f480d28"
+
+# Секрет добавляется командой:
+#   wrangler secret put GROQ_API_KEY
+# Ключ не хранится в этом файле и не попадает в репозиторий.
