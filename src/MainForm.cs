@@ -56,6 +56,8 @@ namespace GameHelper
         private readonly Timer _holdTimer;
         private bool _holdKeyDown;
         private bool _holdHidden;
+        private bool _toggleKeyDown;
+        private bool _toggleHidden; // прицел скрыт по отдельной клавише-переключателю
         private string _activeGame = "";
         private PinOverlay _pinOverlay;
         private readonly Timer _updateTimer;
@@ -1346,7 +1348,8 @@ namespace GameHelper
                 {
                     g.FillEllipse(dot, cx - 3f, cy - 3f, 6f, 6f);
                 }
-                Theme.DrawText(g, _overlayVisible ? "Прицел на экране" : "Прицел скрыт", Theme.BodyBold, _overlayVisible ? Theme.Text : Theme.TextSoft, cx + 13f, top + 9f);
+                bool shownNow = _overlayVisible && !_holdHidden && !_toggleHidden;
+                Theme.DrawText(g, shownNow ? "Прицел на экране" : "Прицел скрыт", Theme.BodyBold, shownNow ? Theme.Text : Theme.TextSoft, cx + 13f, top + 9f);
                 string hint = _hotkeyRegistered ? HotkeyText() + " — показать или скрыть" : "Горячая клавиша занята";
                 Theme.DrawText(g, hint, Theme.Tiny, Theme.MutedDim, cx + 13f, top + 27f);
             }
@@ -1646,7 +1649,8 @@ namespace GameHelper
                 {
                     g.FillEllipse(dot, cx - 3f, cy - 3f, 6f, 6f);
                 }
-                Theme.DrawText(g, _overlayVisible ? "Прицел на экране" : "Прицел скрыт", Theme.BodyBold, _overlayVisible ? Theme.Text : Theme.TextSoft, cx + 13f, top + 9f);
+                bool shownNow = _overlayVisible && !_holdHidden && !_toggleHidden;
+                Theme.DrawText(g, shownNow ? "Прицел на экране" : "Прицел скрыт", Theme.BodyBold, shownNow ? Theme.Text : Theme.TextSoft, cx + 13f, top + 9f);
                 string hint = _hotkeyRegistered ? HotkeyText() + " — включить или скрыть в любой момент" : "Горячая клавиша занята — используйте кнопку справа";
                 Theme.DrawText(g, hint, Theme.Tiny, Theme.MutedDim, cx + 13f, top + 27f);
             }
@@ -2674,6 +2678,7 @@ namespace GameHelper
                     else _overlay.ApplySettings(_settings, _prefs);
                     _overlay.Show();
                     _overlayVisible = true;
+                    _toggleHidden = false;
                 }
                 catch (Exception ex)
                 {
@@ -2738,6 +2743,49 @@ namespace GameHelper
             {
                 ReleaseHold();
             }
+
+            int tvk = HoldKeyVk(_prefs.HideToggle);
+            if (tvk == 0)
+            {
+                _toggleKeyDown = false;
+                if (_toggleHidden) ShowOverlayBack();
+                return;
+            }
+
+            bool tdown = (GetAsyncKeyState(tvk) & 0x8000) != 0;
+            if (tdown && !_toggleKeyDown)
+            {
+                _toggleKeyDown = true;
+                if (!_toggleHidden)
+                {
+                    _toggleHidden = true;
+                    if (_overlayVisible && _overlay != null) _overlay.Hide();
+                }
+                else
+                {
+                    ShowOverlayBack();
+                }
+                RefreshFooterStatus();
+            }
+            else if (!tdown && _toggleKeyDown)
+            {
+                _toggleKeyDown = false;
+            }
+        }
+
+        /// <summary>Возвращает прицел на экран, если он скрыт переключателем.</summary>
+        private void ShowOverlayBack()
+        {
+            _toggleHidden = false;
+            if (_overlayVisible && !_holdHidden && _overlay != null) _overlay.Show();
+            RefreshFooterStatus();
+        }
+
+        /// <summary>Точечная перерисовка статуса прицела в футере.</summary>
+        private void RefreshFooterStatus()
+        {
+            if (!_closing && !IsDisposed)
+                Invalidate(new Rectangle(SidebarWidth, Height - FooterHeight, Math.Max(320, Width - SidebarWidth), FooterHeight));
         }
 
         private void ReleaseHold()
@@ -2745,7 +2793,7 @@ namespace GameHelper
             _holdKeyDown = false;
             if (!_holdHidden) return;
             _holdHidden = false;
-            if (_overlayVisible && _overlay != null) _overlay.Show();
+            if (_overlayVisible && _overlay != null && !_toggleHidden) _overlay.Show();
         }
 
         private void ApplyHud()

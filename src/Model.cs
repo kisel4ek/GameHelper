@@ -250,6 +250,7 @@ namespace GameHelper
         public bool KeepOnTop = true;
         public HotkeyPreset Hotkey = HotkeyPreset.CtrlAltX;
         public HoldHidePreset HoldHide = HoldHidePreset.Off;
+        public HoldHidePreset HideToggle = HoldHidePreset.Off;
         public bool StartWithWindows = false;
         public bool ShowOverlayOnStart = false;
         public bool SmoothAnimations = true;
@@ -351,6 +352,7 @@ namespace GameHelper
             KeepOnTop = other.KeepOnTop;
             Hotkey = other.Hotkey;
             HoldHide = other.HoldHide;
+            HideToggle = other.HideToggle;
             StartWithWindows = other.StartWithWindows;
             ShowOverlayOnStart = other.ShowOverlayOnStart;
             SmoothAnimations = other.SmoothAnimations;
@@ -418,6 +420,7 @@ namespace GameHelper
             if (!Enum.IsDefined(typeof(OverlayMode), Mode)) Mode = OverlayMode.Compact;
             if (!Enum.IsDefined(typeof(HotkeyPreset), Hotkey)) Hotkey = HotkeyPreset.CtrlAltX;
             if (!Enum.IsDefined(typeof(HoldHidePreset), HoldHide)) HoldHide = HoldHidePreset.Off;
+            if (!Enum.IsDefined(typeof(HoldHidePreset), HideToggle)) HideToggle = HoldHidePreset.Off;
             MonitorIndex = Math.Max(0, MonitorIndex);
             OffsetX = Math.Max(-400, Math.Min(400, OffsetX));
             OffsetY = Math.Max(-400, Math.Min(400, OffsetY));
@@ -963,6 +966,9 @@ namespace GameHelper
                         case "app.holdhide":
                             prefs.HoldHide = ParseHoldHide(value);
                             break;
+                        case "app.hidetoggle":
+                            prefs.HideToggle = ParseHoldHide(value);
+                            break;
                         case "app.startwithwindows":
                             prefs.StartWithWindows = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                             break;
@@ -1175,6 +1181,7 @@ namespace GameHelper
                 lines.Add("app.keepontop=" + (prefs.KeepOnTop ? "1" : "0"));
                 lines.Add("app.hotkey=" + prefs.Hotkey.ToString().ToLowerInvariant());
                 lines.Add("app.holdhide=" + prefs.HoldHide.ToString().ToLowerInvariant());
+                lines.Add("app.hidetoggle=" + prefs.HideToggle.ToString().ToLowerInvariant());
                 lines.Add("app.startwithwindows=" + (prefs.StartWithWindows ? "1" : "0"));
                 lines.Add("app.showoverlayonstart=" + (prefs.ShowOverlayOnStart ? "1" : "0"));
                 lines.Add("app.theme=" + prefs.Theme);

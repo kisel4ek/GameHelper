@@ -16,6 +16,7 @@ namespace GameHelper
         private readonly ChoiceRow _hotkey;
         private readonly ChoiceRow _hudHotkey;
         private readonly ChoiceRow _holdHide;
+        private readonly ChoiceRow _hideToggle;
         private readonly ActionButton _export;
         private readonly ActionButton _import;
         private readonly ActionButton _openFolder;
@@ -67,12 +68,12 @@ namespace GameHelper
             Controls.Add(_startWithWindows);
 
             _smoothAnimations = new LabeledToggle("Анимации 60 FPS (Вкл/Выкл)", prefs.SmoothAnimations);
-            _smoothAnimations.SetBounds(34, 322, 464, 28);
+            _smoothAnimations.SetBounds(34, 360, 464, 28);
             _smoothAnimations.ValueChanged += delegate { ApplyToggle(); };
             Controls.Add(_smoothAnimations);
 
             _theme = new ChoiceRow("Оформление", Theme.ThemeNames, ThemeIndex());
-            _theme.SetBounds(34, 354, 464, 34);
+            _theme.SetBounds(34, 392, 464, 34);
             _theme.ValueChanged += delegate
             {
                 if (_loading) return;
@@ -95,6 +96,12 @@ namespace GameHelper
             _holdHide.SetBounds(34, 282, 464, 34);
             _holdHide.ValueChanged += delegate { ApplyChoice(); };
             Controls.Add(_holdHide);
+
+            _hideToggle = new ChoiceRow("Нажатие — скрыть прицел",
+                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5" }, (int)prefs.HideToggle);
+            _hideToggle.SetBounds(34, 320, 464, 34);
+            _hideToggle.ValueChanged += delegate { ApplyChoice(); };
+            Controls.Add(_hideToggle);
 
             _export = new ActionButton("ЭКСПОРТ НАСТРОЕК", ActionKind.Soft);
             _export.SetBounds(550, 70, 220, 38);
@@ -157,6 +164,7 @@ namespace GameHelper
             _hotkey.SetIndexSilent((int)_prefs.Hotkey);
             _hudHotkey.SetIndexSilent((int)_prefs.HudHotkey);
             _holdHide.SetIndexSilent((int)_prefs.HoldHide);
+            _hideToggle.SetIndexSilent((int)_prefs.HideToggle);
             _loading = false;
         }
 
@@ -194,6 +202,7 @@ namespace GameHelper
             _prefs.Hotkey = (HotkeyPreset)_hotkey.SelectedIndex;
             _prefs.HudHotkey = (HudHotkeyPreset)_hudHotkey.SelectedIndex;
             _prefs.HoldHide = (HoldHidePreset)_holdHide.SelectedIndex;
+            _prefs.HideToggle = (HoldHidePreset)_hideToggle.SelectedIndex;
             RaiseChanged();
         }
 
@@ -239,7 +248,7 @@ namespace GameHelper
 
             Theme.DrawText(g, "Папка настроек:", Theme.Small, Theme.Muted, 34, 500);
             Theme.DrawText(g, ConfigStore.Folder, Theme.Tiny, Theme.MutedDim, 128, 502);
-            Theme.DrawText(g, "Удерживайте клавишу — прицел скрыт, отпустите — вернётся на место.", Theme.Tiny, Theme.MutedDim, 34, 396);
+            Theme.DrawText(g, "Удерживайте клавишу — прицел скрывается, отпустите — вернётся. Клавиша «Нажатие» скрывает до повторного нажатия.", Theme.Tiny, Theme.MutedDim, 34, 432);
         }
     }
 }

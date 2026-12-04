@@ -425,7 +425,7 @@ namespace GameHelper
         // Specular-блик рисует сама страница, а при его движении сбрасываются
         // снапшоты фона только у контролов, попавших в пятно — иначе блик
         // «запекается» в фон и оставляет шлейфы.
-        private const float SpecRadius = 70f;
+        private const float SpecRadius = 96f;
 
         private float _specAlpha;
         private RectangleF _hotCard;
