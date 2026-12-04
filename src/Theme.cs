@@ -494,16 +494,16 @@ namespace GameHelper
                 // поверхность и не мерцает при движении.
                 if (hot.HasValue && rect.Contains(hot.Value) && specAlpha > 0.02f)
                 {
-                    float rad = Math.Min(96f, Math.Min(rect.Width, rect.Height) * 0.62f) * Math.Max(0.5f, radiusScale);
+                    float rad = Math.Min(58f, Math.Min(rect.Width, rect.Height) * 0.5f) * Math.Max(0.5f, radiusScale);
                     RectangleF er = new RectangleF(hot.Value.X - rad, hot.Value.Y - rad, rad * 2f, rad * 2f);
                     using (GraphicsPath ep = new GraphicsPath())
                     {
                         ep.AddEllipse(er);
                         using (PathGradientBrush spec = new PathGradientBrush(ep))
                         {
-                            spec.CenterColor = Alpha(Color.White, Math.Max(3, (int)(52f * specAlpha)));
+                            spec.CenterColor = Alpha(Color.White, Math.Max(3, (int)(88f * specAlpha)));
                             spec.SurroundColors = new Color[] { Color.FromArgb(0, 255, 255, 255) };
-                            spec.FocusScales = new PointF(0.62f, 0.62f);
+                            spec.FocusScales = new PointF(0.45f, 0.45f);
                             GraphicsState state = g.Save();
                             g.SetClip(path);
                             g.FillPath(spec, ep);
