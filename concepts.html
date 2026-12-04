@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameHelper — варианты нового облика</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --panel: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.09);
+    --text: #eef1f6;
+    --muted: #9aa3b2;
+    --mint: #34d399;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --pink: #f472b6;
+    --amber: #fbbf24;
+    --radius: 22px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(52,211,153,.14), transparent 60%),
+      radial-gradient(900px 480px at 90% 0%, rgba(167,139,250,.13), transparent 55%),
+      radial-gradient(800px 500px at 50% 110%, rgba(56,189,248,.10), transparent 60%),
+      var(--bg);
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 20px 80px; }
+
+  /* ---------- HERO ---------- */
+  .hero { text-align: center; padding: 30px 0 10px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: 2px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 16px; margin-bottom: 22px;
+    background: rgba(255,255,255,.03);
+  }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: beat 1.8s ease-in-out infinite; }
+  @keyframes beat { 0%,100% { opacity: .5; transform: scale(.85);} 50% { opacity: 1; transform: scale(1.15);} }
+  h1 {
+    font-size: 42px; font-weight: 800; letter-spacing: -.5px; line-height: 1.12;
+    background: linear-gradient(100deg, #fff 20%, #a5f3d0 45%, #b7d5ff 70%, #fff 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 15.5px; line-height: 1.6; max-width: 560px; margin: 16px auto 0; }
+  .sub b { color: var(--text); }
+
+  /* ---------- ЖИВАЯ ДЕМО ---------- */
+  .demo-section { margin-top: 44px; }
+  .demo-title { font-size: 13px; letter-spacing: 2.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; display:flex; align-items:center; gap:10px;}
+  .demo-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .demo-frame {
+    position: relative; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c0e14, #080a0f);
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+    cursor: none;
+  }
+  .demo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .mock { position: relative; display: flex; height: 380px; }
+  .mock-side { width: 148px; border-right: 1px solid var(--line); padding: 14px 10px; background: rgba(255,255,255,.02); }
+  .mock-logo { display:flex; gap:8px; align-items:center; margin-bottom: 18px; }
+  .mock-logo .sq { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--mint), var(--cyan)); display:flex; align-items:center; justify-content:center; font-weight:800; color:#04110b; font-size:14px;}
+  .mock-logo .t { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+  .mock-logo .t small { display:block; font-size: 8px; color: var(--muted); font-weight: 400; letter-spacing: .5px;}
+  .nav { display:flex; flex-direction: column; gap: 4px; }
+  .nav div { font-size: 12px; color: var(--muted); padding: 8px 10px; border-radius: 10px; }
+  .nav div.on { background: #f4f7fb; color: #0b0d12; font-weight: 700; box-shadow: 0 4px 18px rgba(52,211,153,.25); }
+  .mock-main { flex: 1; padding: 16px 18px; }
+  .mock-h { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .mock-hs { font-size: 10.5px; color: var(--muted); margin-bottom: 14px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .card {
+    border-radius: 14px; padding: 12px; min-height: 74px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+    position: relative;
+  }
+  .card .k { font-size: 8.5px; letter-spacing: 1.6px; color: var(--mint); text-transform: uppercase; }
+  .card .v { font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .card .d { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .hintline { position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size: 12px; color: var(--muted); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.55 } 50% { opacity:1 } }
+
+  /* ---------- ВАРИАНТЫ ---------- */
+  .variants { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 16px; }
+  .variant {
+    border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden;
+    background: rgba(255,255,255,.03);
+    transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+  .variant:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.22); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .v-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px 0; }
+  .v-num { width: 40px; height: 40px; border-radius: 13px; display:flex; align-items:center; justify-content:center; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+  .v-name { font-size: 18px; font-weight: 800; }
+  .v-tag { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .v-shot { margin: 16px 20px 18px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); height: 210px; position: relative; }
+  .v-desc { padding: 0 20px 20px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .v-desc b { color: var(--text); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 20px; }
+  .chip { font-size: 11px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+  /* превью вариантов */
+  .shot { position:absolute; inset:0; display:flex; }
+  .shot .s { width: 74px; border-right: 1px solid rgba(255,255,255,.07); padding: 10px 8px; flex-shrink:0;}
+  .shot .dot { height: 7px; border-radius: 4px; margin-bottom: 8px; opacity: .8; }
+  .shot .dot.on { opacity: 1; height: 20px; border-radius: 6px; }
+  .shot .m { flex: 1; padding: 12px 14px; }
+  .shot .bar { height: 10px; border-radius: 5px; margin-bottom: 10px; }
+  .shot .grid { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px;}
+  .shot .tile { height: 52px; border-radius: 10px; }
+
+  /* A: Аврора */
+  .shot-a { background: radial-gradient(300px 160px at 20% 0%, rgba(52,211,153,.30), transparent 65%), radial-gradient(320px 180px at 85% 20%, rgba(167,139,250,.30), transparent 60%), radial-gradient(260px 160px at 60% 100%, rgba(244,114,182,.22), transparent 60%), #0a0c12; }
+  .shot-a .dot.on { background: linear-gradient(90deg, var(--mint), var(--cyan)); box-shadow: 0 0 14px rgba(52,211,153,.6); }
+  .shot-a .dot { background: rgba(255,255,255,.14); }
+  .shot-a .tile { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+  .shot-a .bar { background: rgba(255,255,255,.2); }
+
+  /* B: Стекло 2.0 */
+  .shot-b { background: linear-gradient(160deg, #10131b 0%, #0a0c11 60%, #0d1017 100%); }
+  .shot-b::before { content:""; position:absolute; inset:0; background: radial-gradient(240px 150px at 70% 30%, rgba(56,189,248,.16), transparent 70%); }
+  .shot-b .dot.on { background: #eef2f8; }
+  .shot-b .dot { background: rgba(255,255,255,.12); }
+  .shot-b .tile { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(0,0,0,.35); }
+  .shot-b .bar { background: rgba(255,255,255,.16); }
+
+  /* C: Неон-минимал */
+  .shot-c { background: #050608; }
+  .shot-c .dot.on { background: var(--amber); box-shadow: 0 0 12px rgba(251,191,36,.7); }
+  .shot-c .dot { background: rgba(255,255,255,.09); }
+  .shot-c .tile { background: transparent; border: 1px solid rgba(251,191,36,.28); }
+  .shot-c .bar { background: rgba(255,255,255,.10); }
+  .shot-c::after { content:""; position:absolute; left:74px; top:0; bottom:0; width:1px; background: linear-gradient(180deg, transparent, rgba(251,191,36,.35), transparent); }
+
+  /* ---------- ИДЕИ ---------- */
+  .ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .idea { display:flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+  .idea .ic { width: 30px; height: 30px; border-radius: 9px; display:flex; align-items:center; justify-content:center; font-size: 14px; flex-shrink: 0; }
+  .idea .t { font-size: 13px; font-weight: 700; }
+  .idea .s { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+
+  .vote { margin-top: 46px; text-align: center; padding: 26px 22px; border-radius: var(--radius); border: 1px solid rgba(52,211,153,.35); background: linear-gradient(180deg, rgba(52,211,153,.10), rgba(52,211,153,.03)); }
+  .vote h2 { font-size: 20px; margin-bottom: 8px; }
+  .vote p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .vote b { color: var(--mint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="badge"><i></i>GAMEHELPER · КОНЦЕПТЫ 2025</div>
+    <h1>Что может стать<br>с GameHelper</h1>
+    <p class="sub">Свет уже тянется за курсором по всему окну — это в новой сборке. <b>Водите мышкой по окну ниже</b> — так это выглядит вживую. А ниже три направления, куда можно развить весь облик.</p>
+  </div>
+
+  <div class="demo-section">
+    <div class="demo-title">Живая демонстрация света</div>
+    <div class="demo-frame" id="frame">
+      <canvas class="demo-canvas" id="cv"></canvas>
+      <div class="mock">
+        <div class="mock-side">
+          <div class="mock-logo"><div class="sq">+</div><div class="t">GAMEHELPER<small>игровой центр</small></div></div>
+          <div class="nav"><div class="on">Прицел</div><div>Макрос</div><div>Разрешение</div><div>Эффекты</div><div>Профили</div><div>Настройки</div></div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-h">Прицел</div>
+          <div class="mock-hs">20 ФОРМ · ВЫБЕРИТЕ ПРИЦЕЛ</div>
+          <div class="cards">
+            <div class="card"><div class="k">Форма</div><div class="v">Крест + точка</div><div class="d">размер 16 · толщина 2</div></div>
+            <div class="card"><div class="k">Видимость</div><div class="v">100%</div><div class="d">обводка включена</div></div>
+            <div class="card"><div class="k">Бинд</div><div class="v">ПКМ — скрыть</div><div class="d">удержание</div></div>
+          </div>
+          <div class="cards" style="margin-top:10px">
+            <div class="card"><div class="k">Профиль</div><div class="v">Phantom Forces</div><div class="d">автопереключение</div></div>
+            <div class="card"><div class="k">HUD</div><div class="v">Гц · CPU · RAM</div><div class="d">сверху слева</div></div>
+            <div class="card"><div class="k">Фильтр</div><div class="v">Тёплый 24%</div><div class="d">только в игре</div></div>
+          </div>
+          <div class="hintline">← водите мышкой внутри этого окна →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-section">
+    <div class="demo-title">Три направления облика</div>
+    <div class="variants">
+
+      <div class="variant">
+        <div class="v-head">
+          <div class="v-num" style="background:linear-gradient(135deg,#34d399,#38bdf8);color:#04110b;">A</div>
+          <div><div class="v-name">«Аврора»</div><div class="v-tag">живые градиенты, неоновое дыхание</div></div>
+        </div>
+        <div class="v-shot"><div class="shot shot-a">
+          <div class="s"><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <div class="m"><div class="bar" style="width:38%"></div><div class="grid"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div></div>
+        </div></div>
+        <div class="v-desc">Фон страницы — <b>медленно плывущие аврора-пятна</b> мяты, лаванды и розового. Активный пункт меню светится градиентом. Карточки подхватывают цвет пятна, над которым стоят. Самый «вау» вариант — приложение выглядит как живой организм.</div>
+        <div class="chips"><span class="chip">плывущие градиенты</span><span class="chip">неоновые свечения</span><span class="chip">цветные блики</span></div>
+      </div>
+
+      <div class="variant">
+        <div class="v-head">
+          <div class="v-num" style="background:#eef2f8;color:#0b0d12;">B</div>
+          <div><div class="v-name">«Жидкое стекло 2.0»</div><div class="v-tag">текущий стиль, доведённый до идеала</div></div>
+        </div>
+        <div class="v-shot"><div class="shot shot-b">
+          <div class="s"><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <div class="m"><div class="bar" style="width:38%"></div><div class="grid"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div></div>
+        </div></div>
+        <div class="v-desc">Ничего радикального: <b>глубже стекло, жирнее блики, мягче тени</b>. Карточки получают внутреннюю кромку света по верхней грани, капсула меню — реальное свечение, при переключении страниц стекло «проливается». Элегантно, дорого, не отвлекает от игры.</div>
+        <div class="chips"><span class="chip">глубокое стекло</span><span class="chip">внутренние блики</span><span class="chip">мягкие тени</span></div>
+      </div>
+
+      <div class="variant">
+        <div class="v-head">
+          <div class="v-num" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#171204;">C</div>
+          <div><div class="v-name">«Ночной прицел»</div><div class="v-tag">строгий тёмный минимал с одним акцентом</div></div>
+        </div>
+        <div class="v-shot"><div class="shot shot-c">
+          <div class="s"><div class="dot on"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <div class="m"><div class="bar" style="width:38%"></div><div class="grid"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div></div>
+        </div></div>
+        <div class="v-desc">Почти чёрный фон, тонкие линии, <b>единственный янтарный акцент</b>. Ничего лишнего: только форма, свет от курсора и янтарные детали. Максимальная концентрация — интерфейс исчезает, остаётся только управление.</div>
+        <div class="chips"><span class="chip">один акцент</span><span class="chip">тонкие линии</span><span class="chip">полная концентрация</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="demo-section">
+    <div class="demo-title">Что ещё можно сделать</div>
+    <div class="ideas">
+      <div class="idea"><div class="ic" style="background:rgba(52,211,153,.15);">✦</div><div><div class="t">Цветной свет за курсором</div><div class="s">Свет подстраивается под цвет твоего прицела: зеленый прицел — зеленое свечение.</div></div></div>
+      <div class="idea"><div class="ic" style="background:rgba(56,189,248,.15);">◈</div><div><div class="t">Звуки интерфейса</div><div class="s">Тихие клики и «всплески» при переключении страниц (можно выключить).</div></div></div>
+      <div class="idea"><div class="ic" style="background:rgba(167,139,250,.15);">☰</div><div><div class="t">Быстрая панель в игре</div><div class="s">Мини-оверлей поверх игры: профиль, прицел, HUD — без сворачивания игры.</div></div></div>
+      <div class="idea"><div class="ic" style="background:rgba(244,114,182,.15);">◎</div><div><div class="t">Редактор прицела drag&drop</div><div class="s">Тянешь точки и линии прямо по превью — форма собирается на глазах.</div></div></div>
+      <div class="idea"><div class="ic" style="background:rgba(251,191,36,.15);">⚡</div><div><div class="t">Тени карточек по курсору</div><div class="s">Карточки слегка наклоняются «параллаксом» вслед за мышкой.</div></div></div>
+      <div class="idea"><div class="ic" style="background:rgba(52,211,153,.15);">✦</div><div><div class="t">Смена темы одним свайпом</div><div class="s">Палитра тем внизу меню — переключение цвета всего интерфейса мгновенно.</div></div></div>
+    </div>
+  </div>
+
+  <div class="vote">
+    <h2>Какой вариант делаем?</h2>
+    <p>Напиши в чат: <b>«A»</b>, <b>«B»</b> или <b>«C»</b> — или комбинируй: «A, но фон спокойнее».<br>Свет за курсором по всему окну уже в новой сборке — работает прямо сейчас.</p>
+  </div>
+
+</div>
+
+<script>
+  (function () {
+    var frame = document.getElementById('frame');
+    var cv = document.getElementById('cv');
+    var ctx = cv.getContext('2d');
+    var pts = [];
+    var LIFE = 320;
+
+    function size() {
+      cv.width = frame.clientWidth * devicePixelRatio;
+      cv.height = frame.clientHeight * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+    size();
+    window.addEventListener('resize', size);
+
+    var last = 0;
+    frame.addEventListener('mousemove', function (e) {
+      var r = frame.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var now = performance.now();
+      if (now - last > 14) { pts.push({ x: x, y: y, t: now }); last = now; }
+      if (pts.length > 28) pts.shift();
+    });
+    frame.addEventListener('mouseleave', function () { /* хвост тихо тает сам */ });
+
+    function loop() {
+      var now = performance.now();
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (var i = pts.length - 1; i >= 0; i--) {
+        if (now - pts[i].t > LIFE) pts.splice(i, 1);
+      }
+      // хвост
+      for (var j = 0; j < pts.length; j++) {
+        var p = pts[j];
+        var age = 1 - (now - p.t) / LIFE;
+        if (age <= 0) continue;
+        var rad = 6 + 26 * age;
+        var a = (j === pts.length - 1 ? 0.20 : 0.10) * age * age;
+        var grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+        grd.addColorStop(0, 'rgba(190,230,255,' + a.toFixed(3) + ')');
+        grd.addColorStop(0.4, 'rgba(150,210,245,' + (a * 0.5).toFixed(3) + ')');
+        grd.addColorStop(1, 'rgba(120,190,240,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      // ядро
+      if (pts.length) {
+        var c = pts[pts.length - 1];
+        var g2 = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 42);
+        g2.addColorStop(0, 'rgba(210,240,255,.30)');
+        g2.addColorStop(1, 'rgba(190,230,255,0)');
+        ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 42, 0, Math.PI * 2); ctx.fill();
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  })();
+</script>
+</body>
+</html>

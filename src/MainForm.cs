@@ -384,7 +384,7 @@ namespace GameHelper
             _toastTimer.Tick += OnToastTick;
 
             _pulseTimer = new PacedTimer();
-            _pulseTimer.Interval = 40;
+            _pulseTimer.Interval = 20;
             _pulseTimer.Tick += OnPulseTick;
 
             _revealTimer = new PacedTimer();
@@ -576,6 +576,10 @@ namespace GameHelper
                 {
                     DrawFooter(g);
                     DrawToasts(g);
+                }
+                if (clip.Left < SidebarWidth || clip.Top < HeaderHeight || clip.Bottom > Height - FooterHeight)
+                {
+                    DrawCursorLightChrome(g);
                 }
             }
 
@@ -3253,6 +3257,30 @@ namespace GameHelper
             Invalidate(new Rectangle(0, 40, SidebarWidth, 120));          // логотип и капсула
             Invalidate(new Rectangle(SidebarWidth, Height - FooterHeight, 300, FooterHeight)); // статус
             Invalidate(new Rectangle(Width - 460, 12, 240, 42));          // чип игры
+
+            // Хвост света: пишем точку и двигаем его по хрому окна
+            // (над страницами его двигает сама страница).
+            try
+            {
+                Point sp = Cursor.Position;
+                CursorLight.Record(sp);
+                Point lp = PointToClient(sp);
+                bool overChrome = lp.X < SidebarWidth || lp.Y < HeaderHeight || lp.Y > Height - FooterHeight;
+                if (overChrome)
+                {
+                    Rectangle dirty = CursorLight.DirtyRect(this, 54f);
+                    if (!dirty.IsEmpty)
+                    {
+                        Rectangle page = new Rectangle(SidebarWidth, HeaderHeight,
+                            Math.Max(0, Width - SidebarWidth), Math.Max(0, Height - HeaderHeight - FooterHeight));
+                        dirty.Intersect(page);
+                        if (!dirty.IsEmpty) Invalidate(dirty);
+                    }
+                }
+            }
+            catch
+            {
+            }
         }
 
         /// <summary>Каскад появления пунктов меню при старте приложения.</summary>
@@ -3302,6 +3330,18 @@ namespace GameHelper
             }
             Invalidate(ToastAreaRect());
             if (removed) Invalidate(ToastAreaRect());
+        }
+
+        /// <summary>Свет за курсором на сайдбаре, шапке и футере.
+        /// Точки над областью страниц пропускаем — там его рисует страница.</summary>
+        private void DrawCursorLightChrome(Graphics g)
+        {
+            Rectangle page = new Rectangle(SidebarWidth, HeaderHeight,
+                Math.Max(0, Width - SidebarWidth), Math.Max(0, Height - HeaderHeight - FooterHeight));
+            g.SetClip(new Rectangle(0, 0, Width, Height));
+            g.ExcludeClip(page);
+            CursorLight.Draw(g, this, 24, 46f, 14, 34f);
+            g.ResetClip();
         }
 
         private void DrawToasts(Graphics g)

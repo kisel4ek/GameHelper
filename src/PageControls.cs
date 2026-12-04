@@ -492,6 +492,12 @@ namespace GameHelper
         {
             base.OnPaintBackground(e);
             _glassRects.Clear();
+            // Свет тянется за курсором по фону страницы — карточки рисуются
+            // поверх полупрозрачным стеклом, поэтому свет сквозь них виден.
+            if (Visible && !DesignMode)
+            {
+                CursorLight.Draw(e.Graphics, this, 26, 46f, 16, 34f);
+            }
         }
 
         protected void DrawCard(Graphics g, RectangleF rect, string kicker, string title, Color? accent)
@@ -635,6 +641,9 @@ namespace GameHelper
             if (dr.Width <= 0 || dr.Height <= 0) return;
             Invalidate(dr);
             RefreshChildren(dr);
+            // Хвост света за курсором живёт на фоне страницы — двигаем его каждый кадр.
+            Rectangle lightDirty = CursorLight.DirtyRect(this, 50f);
+            if (!lightDirty.IsEmpty) Invalidate(lightDirty);
         }
 
         /// <summary>Полоса кольца для текущего кадра волны.</summary>
