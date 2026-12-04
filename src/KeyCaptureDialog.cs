@@ -88,10 +88,9 @@ namespace GameHelper
             }
         }
 
-        /// <summary>ЛКМ/ПКМ и чистые модификаторы биндом не становятся.</summary>
+        /// <summary>Чистые модификаторы биндом не становятся; ЛКМ/ПКМ записываются по желанию.</summary>
         private static bool IsSkipped(int vk)
         {
-            if (vk >= 0x01 && vk <= 0x02) return true;   // ЛКМ, ПКМ
             if (vk >= 0x10 && vk <= 0x14) return true;   // Shift, Ctrl, Alt, Caps, Win-клавиши управления
             if (vk >= 0x5B && vk <= 0x5C) return true;   // Win
             if (vk >= 0xA0 && vk <= 0xA5) return true;   // Shift/Ctrl/Alt слева и справа
@@ -109,7 +108,7 @@ namespace GameHelper
             }
             Theme.DrawText(g, Title, Theme.Tiny, Theme.Accent, 24f, 20f);
             Theme.DrawText(g, "Нажмите клавишу или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 40f);
-            Theme.DrawText(g, "ЛКМ/ПКМ и модификаторы не записываются · Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 72f);
+            Theme.DrawText(g, "Кнопки мыши записываются · Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 72f);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -125,6 +124,8 @@ namespace GameHelper
             if (vk <= 0) return "Выключено";
             switch (vk)
             {
+                case 0x01: return "ЛКМ";
+                case 0x02: return "ПКМ";
                 case 0x04: return "Средняя мышь";
                 case 0x05: return "Mouse 4";
                 case 0x06: return "Mouse 5";
