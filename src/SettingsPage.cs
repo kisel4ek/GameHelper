@@ -15,8 +15,8 @@ namespace GameHelper
         private readonly ChoiceRow _theme;
         private readonly ChoiceRow _hotkey;
         private readonly ChoiceRow _hudHotkey;
-        private readonly ChoiceRow _holdHide;
-        private readonly ChoiceRow _hideToggle;
+        private readonly BindRow _holdHide;
+        private readonly BindRow _hideToggle;
         private readonly ActionButton _export;
         private readonly ActionButton _import;
         private readonly ActionButton _openFolder;
@@ -91,16 +91,14 @@ namespace GameHelper
             _hudHotkey.ValueChanged += delegate { ApplyChoice(); };
             Controls.Add(_hudHotkey);
 
-            _holdHide = new ChoiceRow("Удерживать — скрыть",
-                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5", "Своё..." }, (int)prefs.HoldHide);
+            _holdHide = new BindRow("Удерживать — скрыть", "БИНД: УДЕРЖАНИЕ — СКРЫТЬ", prefs.HoldHide, prefs.HoldHideCustomVk);
             _holdHide.SetBounds(34, 282, 464, 34);
-            _holdHide.ValueChanged += delegate { ApplyChoice(); };
+            _holdHide.BindChanged += delegate { RaiseChanged(); };
             Controls.Add(_holdHide);
 
-            _hideToggle = new ChoiceRow("Нажатие — скрыть прицел",
-                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5", "Своё..." }, (int)prefs.HideToggle);
+            _hideToggle = new BindRow("Нажатие — скрыть прицел", "БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ", prefs.HideToggle, prefs.HideToggleCustomVk);
             _hideToggle.SetBounds(34, 320, 464, 34);
-            _hideToggle.ValueChanged += delegate { ApplyChoice(); };
+            _hideToggle.BindChanged += delegate { RaiseChanged(); };
             Controls.Add(_hideToggle);
 
             _export = new ActionButton("ЭКСПОРТ НАСТРОЕК", ActionKind.Soft);
@@ -163,12 +161,8 @@ namespace GameHelper
             _theme.SetIndexSilent(ThemeIndex());
             _hotkey.SetIndexSilent((int)_prefs.Hotkey);
             _hudHotkey.SetIndexSilent((int)_prefs.HudHotkey);
-            _holdHide.SetIndexSilent((int)_prefs.HoldHide);
-            _hideToggle.SetIndexSilent((int)_prefs.HideToggle);
-            if (_prefs.HoldHide == HoldHidePreset.Custom)
-                _holdHide.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(_prefs.HoldHideCustomVk));
-            if (_prefs.HideToggle == HoldHidePreset.Custom)
-                _hideToggle.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(_prefs.HideToggleCustomVk));
+            _holdHide.Init(_prefs.HoldHide, _prefs.HoldHideCustomVk);
+            _hideToggle.Init(_prefs.HideToggle, _prefs.HideToggleCustomVk);
             _loading = false;
         }
 
@@ -206,47 +200,17 @@ namespace GameHelper
             _prefs.Hotkey = (HotkeyPreset)_hotkey.SelectedIndex;
             _prefs.HudHotkey = (HudHotkeyPreset)_hudHotkey.SelectedIndex;
 
-            HoldHidePreset hold = (HoldHidePreset)_holdHide.SelectedIndex;
-            if (hold == HoldHidePreset.Custom)
+            if (_holdHide.Preset != _prefs.HoldHide || _holdHide.Vk != _prefs.HoldHideCustomVk)
             {
-                int vk = PromptCapture("БИНД: УДЕРЖАНИЕ — СКРЫТЬ");
-                if (vk == 0) { RestoreBindRow(_holdHide, (int)_prefs.HoldHide, _prefs.HoldHideCustomVk); return; }
-                _prefs.HoldHideCustomVk = vk;
-                _holdHide.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(vk));
+                _prefs.HoldHide = _holdHide.Preset;
+                _prefs.HoldHideCustomVk = _holdHide.Vk;
             }
-            _prefs.HoldHide = hold;
-
-            HoldHidePreset toggle = (HoldHidePreset)_hideToggle.SelectedIndex;
-            if (toggle == HoldHidePreset.Custom)
+            if (_hideToggle.Preset != _prefs.HideToggle || _hideToggle.Vk != _prefs.HideToggleCustomVk)
             {
-                int vk = PromptCapture("БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ");
-                if (vk == 0) { RestoreBindRow(_hideToggle, (int)_prefs.HideToggle, _prefs.HideToggleCustomVk); return; }
-                _prefs.HideToggleCustomVk = vk;
-                _hideToggle.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(vk));
+                _prefs.HideToggle = _hideToggle.Preset;
+                _prefs.HideToggleCustomVk = _hideToggle.Vk;
             }
-            _prefs.HideToggle = toggle;
             RaiseChanged();
-        }
-
-        private int PromptCapture(string title)
-        {
-            Form owner = FindForm();
-            using (KeyCaptureDialog dlg = new KeyCaptureDialog())
-            {
-                dlg.Title = title;
-                if (owner != null && !owner.IsDisposed) dlg.ShowDialog(owner);
-                else dlg.ShowDialog();
-                return dlg.CapturedVk;
-            }
-        }
-
-        private void RestoreBindRow(ChoiceRow row, int presetIndex, int customVk)
-        {
-            _loading = true;
-            row.SetIndexSilent(presetIndex);
-            if ((HoldHidePreset)presetIndex == HoldHidePreset.Custom && customVk > 0)
-                row.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(customVk));
-            _loading = false;
         }
 
         private void RaiseChanged()
@@ -291,7 +255,7 @@ namespace GameHelper
 
             Theme.DrawText(g, "Папка настроек:", Theme.Small, Theme.Muted, 34, 500);
             Theme.DrawText(g, ConfigStore.Folder, Theme.Tiny, Theme.MutedDim, 128, 502);
-            Theme.DrawText(g, "Удерживайте клавишу — прицел скрывается, отпустите — вернётся. Клавиша «Нажатие» скрывает до повторного нажатия.", Theme.Tiny, Theme.MutedDim, 34, 432);
+            Theme.DrawText(g, "Клик по строке — записать клавишу, правый клик — сброс. Удержание скрывает, «Нажатие» — переключает.", Theme.Tiny, Theme.MutedDim, 34, 432);
         }
     }
 }

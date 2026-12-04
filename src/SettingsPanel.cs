@@ -389,6 +389,126 @@ namespace GameHelper
         }
     }
 
+    /// <summary>
+    /// Строка бинда: клик по пилюле — сразу захват клавиши («нажмите любую клавишу»),
+    /// правый клик — сброс. Пресеты (F9, Mouse 5...) остаются: их можно листать
+    /// стрелками по краям пилюли, как раньше.
+    /// </summary>
+    internal sealed class BindRow : BufferedControl
+    {
+        private readonly string _title;
+        private readonly string _captureTitle;
+        private HoldHidePreset _preset;
+        private int _vk;
+        private bool _hover;
+
+        public event EventHandler BindChanged;
+
+        public BindRow(string title, string captureTitle, HoldHidePreset preset, int vk)
+        {
+            _title = title;
+            _captureTitle = captureTitle;
+            _preset = preset;
+            _vk = vk;
+            BackColor = Color.Transparent;
+        }
+
+        public void Init(HoldHidePreset preset, int vk)
+        {
+            _preset = preset;
+            _vk = vk;
+            Invalidate();
+        }
+
+        public HoldHidePreset Preset { get { return _preset; } }
+        public int Vk { get { return _vk; } }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            _hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            _hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left) Capture();
+            else if (e.Button == MouseButtons.Right) Clear();
+            base.OnMouseUp(e);
+        }
+
+        private void Capture()
+        {
+            Form owner = FindForm();
+            using (KeyCaptureDialog dlg = new KeyCaptureDialog())
+            {
+                dlg.Title = _captureTitle;
+                if (owner != null && !owner.IsDisposed) dlg.ShowDialog(owner);
+                else dlg.ShowDialog();
+                if (dlg.CapturedVk > 0)
+                {
+                    _preset = HoldHidePreset.Custom;
+                    _vk = dlg.CapturedVk;
+                    Invalidate();
+                    Raise();
+                }
+            }
+        }
+
+        private void Clear()
+        {
+            _preset = HoldHidePreset.Off;
+            _vk = 0;
+            Invalidate();
+            Raise();
+        }
+
+        private void Raise()
+        {
+            if (BindChanged != null) BindChanged(this, EventArgs.Empty);
+        }
+
+        public string Label()
+        {
+            if (_preset == HoldHidePreset.Custom) return KeyCaptureDialog.Name(_vk);
+            switch (_preset)
+            {
+                case HoldHidePreset.F9: return "F9";
+                case HoldHidePreset.F7: return "F7";
+                case HoldHidePreset.RightAlt: return "Right Alt";
+                case HoldHidePreset.Mouse4: return "Mouse 4";
+                case HoldHidePreset.Mouse5: return "Mouse 5";
+            }
+            return "Выключено";
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Prepare(g);
+            Theme.DrawText(g, _title, Theme.Body, _hover ? Theme.TextSoft : Theme.Muted, 0f, Height / 2f - 9f);
+
+            RectangleF pill = new RectangleF(Math.Max(96f, Width * 0.42f) + 6f, 3f, Width - Math.Max(96f, Width * 0.42f) - 6f, Height - 6f);
+            Color fill = _hover ? Theme.SurfaceHover : Theme.SurfaceRaised;
+            using (GraphicsPath path = Theme.RoundRect(pill, Theme.RadiusSmall))
+            using (SolidBrush b = new SolidBrush(fill))
+            {
+                g.FillPath(b, path);
+                using (Pen pen = new Pen(_hover ? Theme.Border : Theme.BorderSoft, 1f)) g.DrawPath(pen, path);
+            }
+            bool bound = _preset != HoldHidePreset.Off;
+            Theme.DrawTextCentered(g, Label(), Theme.MonoBold, _hover ? Theme.Text : (bound ? Theme.TextSoft : Theme.Muted),
+                new RectangleF(pill.X + 16f, pill.Y, pill.Width - 32f, pill.Height));
+        }
+    }
+
     internal sealed class ChoiceRow : BufferedControl
     {
         private readonly string _title;
