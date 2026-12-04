@@ -2701,6 +2701,16 @@ namespace GameHelper
             if (_overlayVisible && _overlay != null) _overlay.ApplySettings(_settings, _prefs);
         }
 
+        private int HoldHideVk()
+        {
+            return _prefs.HoldHide == HoldHidePreset.Custom ? _prefs.HoldHideCustomVk : HoldKeyVk(_prefs.HoldHide);
+        }
+
+        private int HideToggleVk()
+        {
+            return _prefs.HideToggle == HoldHidePreset.Custom ? _prefs.HideToggleCustomVk : HoldKeyVk(_prefs.HideToggle);
+        }
+
         private static int HoldKeyVk(HoldHidePreset preset)
         {
             switch (preset)
@@ -2722,7 +2732,7 @@ namespace GameHelper
         {
             if (_closing || IsDisposed) return;
 
-            int vk = HoldKeyVk(_prefs.HoldHide);
+            int vk = HoldHideVk();
             if (vk == 0)
             {
                 ReleaseHold();
@@ -2744,7 +2754,7 @@ namespace GameHelper
                 ReleaseHold();
             }
 
-            int tvk = HoldKeyVk(_prefs.HideToggle);
+            int tvk = HideToggleVk();
             if (tvk == 0)
             {
                 _toggleKeyDown = false;

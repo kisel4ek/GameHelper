@@ -427,6 +427,16 @@ namespace GameHelper
             Invalidate();
         }
 
+        /// <summary>Заменяет подпись одной опции (например, «Своё...» → «F8»).</summary>
+        public void SetOptionText(int index, string text)
+        {
+            if (index < 0 || index >= _options.Length || string.IsNullOrEmpty(text)) return;
+            string[] copy = (string[])_options.Clone();
+            copy[index] = text;
+            _options = copy;
+            Invalidate();
+        }
+
         public void SetOptions(string[] options, int index)
         {
             if (options == null || options.Length == 0) return;

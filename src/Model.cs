@@ -63,7 +63,8 @@ namespace GameHelper
         F7,
         RightAlt,
         Mouse4,
-        Mouse5
+        Mouse5,
+        Custom
     }
 
     internal enum MacroAction
@@ -250,7 +251,9 @@ namespace GameHelper
         public bool KeepOnTop = true;
         public HotkeyPreset Hotkey = HotkeyPreset.CtrlAltX;
         public HoldHidePreset HoldHide = HoldHidePreset.Off;
+        public int HoldHideCustomVk;
         public HoldHidePreset HideToggle = HoldHidePreset.Off;
+        public int HideToggleCustomVk;
         public bool StartWithWindows = false;
         public bool ShowOverlayOnStart = false;
         public bool SmoothAnimations = true;
@@ -353,6 +356,8 @@ namespace GameHelper
             Hotkey = other.Hotkey;
             HoldHide = other.HoldHide;
             HideToggle = other.HideToggle;
+            HoldHideCustomVk = other.HoldHideCustomVk;
+            HideToggleCustomVk = other.HideToggleCustomVk;
             StartWithWindows = other.StartWithWindows;
             ShowOverlayOnStart = other.ShowOverlayOnStart;
             SmoothAnimations = other.SmoothAnimations;
@@ -421,6 +426,8 @@ namespace GameHelper
             if (!Enum.IsDefined(typeof(HotkeyPreset), Hotkey)) Hotkey = HotkeyPreset.CtrlAltX;
             if (!Enum.IsDefined(typeof(HoldHidePreset), HoldHide)) HoldHide = HoldHidePreset.Off;
             if (!Enum.IsDefined(typeof(HoldHidePreset), HideToggle)) HideToggle = HoldHidePreset.Off;
+            if (HoldHide == HoldHidePreset.Custom && HoldHideCustomVk <= 0) HoldHide = HoldHidePreset.Off;
+            if (HideToggle == HoldHidePreset.Custom && HideToggleCustomVk <= 0) HideToggle = HoldHidePreset.Off;
             MonitorIndex = Math.Max(0, MonitorIndex);
             OffsetX = Math.Max(-400, Math.Min(400, OffsetX));
             OffsetY = Math.Max(-400, Math.Min(400, OffsetY));
@@ -969,6 +976,12 @@ namespace GameHelper
                         case "app.hidetoggle":
                             prefs.HideToggle = ParseHoldHide(value);
                             break;
+                        case "app.holdhidevk":
+                            prefs.HoldHideCustomVk = ParseInt(value);
+                            break;
+                        case "app.hidetogglevk":
+                            prefs.HideToggleCustomVk = ParseInt(value);
+                            break;
                         case "app.startwithwindows":
                             prefs.StartWithWindows = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                             break;
@@ -1182,6 +1195,8 @@ namespace GameHelper
                 lines.Add("app.hotkey=" + prefs.Hotkey.ToString().ToLowerInvariant());
                 lines.Add("app.holdhide=" + prefs.HoldHide.ToString().ToLowerInvariant());
                 lines.Add("app.hidetoggle=" + prefs.HideToggle.ToString().ToLowerInvariant());
+                lines.Add("app.holdhidevk=" + prefs.HoldHideCustomVk.ToString(CultureInfo.InvariantCulture));
+                lines.Add("app.hidetogglevk=" + prefs.HideToggleCustomVk.ToString(CultureInfo.InvariantCulture));
                 lines.Add("app.startwithwindows=" + (prefs.StartWithWindows ? "1" : "0"));
                 lines.Add("app.showoverlayonstart=" + (prefs.ShowOverlayOnStart ? "1" : "0"));
                 lines.Add("app.theme=" + prefs.Theme);
@@ -1525,6 +1540,12 @@ namespace GameHelper
             {
             }
             return HudHotkeyPreset.CtrlAltH;
+        }
+
+        private static int ParseInt(string value)
+        {
+            int n;
+            return int.TryParse(value, System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n : 0;
         }
 
         private static HoldHidePreset ParseHoldHide(string value)

@@ -92,13 +92,13 @@ namespace GameHelper
             Controls.Add(_hudHotkey);
 
             _holdHide = new ChoiceRow("Удерживать — скрыть",
-                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5" }, (int)prefs.HoldHide);
+                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5", "Своё..." }, (int)prefs.HoldHide);
             _holdHide.SetBounds(34, 282, 464, 34);
             _holdHide.ValueChanged += delegate { ApplyChoice(); };
             Controls.Add(_holdHide);
 
             _hideToggle = new ChoiceRow("Нажатие — скрыть прицел",
-                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5" }, (int)prefs.HideToggle);
+                new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5", "Своё..." }, (int)prefs.HideToggle);
             _hideToggle.SetBounds(34, 320, 464, 34);
             _hideToggle.ValueChanged += delegate { ApplyChoice(); };
             Controls.Add(_hideToggle);
@@ -165,6 +165,10 @@ namespace GameHelper
             _hudHotkey.SetIndexSilent((int)_prefs.HudHotkey);
             _holdHide.SetIndexSilent((int)_prefs.HoldHide);
             _hideToggle.SetIndexSilent((int)_prefs.HideToggle);
+            if (_prefs.HoldHide == HoldHidePreset.Custom)
+                _holdHide.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(_prefs.HoldHideCustomVk));
+            if (_prefs.HideToggle == HoldHidePreset.Custom)
+                _hideToggle.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(_prefs.HideToggleCustomVk));
             _loading = false;
         }
 
@@ -201,9 +205,48 @@ namespace GameHelper
             if (_loading) return;
             _prefs.Hotkey = (HotkeyPreset)_hotkey.SelectedIndex;
             _prefs.HudHotkey = (HudHotkeyPreset)_hudHotkey.SelectedIndex;
-            _prefs.HoldHide = (HoldHidePreset)_holdHide.SelectedIndex;
-            _prefs.HideToggle = (HoldHidePreset)_hideToggle.SelectedIndex;
+
+            HoldHidePreset hold = (HoldHidePreset)_holdHide.SelectedIndex;
+            if (hold == HoldHidePreset.Custom)
+            {
+                int vk = PromptCapture("БИНД: УДЕРЖАНИЕ — СКРЫТЬ");
+                if (vk == 0) { RestoreBindRow(_holdHide, (int)_prefs.HoldHide, _prefs.HoldHideCustomVk); return; }
+                _prefs.HoldHideCustomVk = vk;
+                _holdHide.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(vk));
+            }
+            _prefs.HoldHide = hold;
+
+            HoldHidePreset toggle = (HoldHidePreset)_hideToggle.SelectedIndex;
+            if (toggle == HoldHidePreset.Custom)
+            {
+                int vk = PromptCapture("БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ");
+                if (vk == 0) { RestoreBindRow(_hideToggle, (int)_prefs.HideToggle, _prefs.HideToggleCustomVk); return; }
+                _prefs.HideToggleCustomVk = vk;
+                _hideToggle.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(vk));
+            }
+            _prefs.HideToggle = toggle;
             RaiseChanged();
+        }
+
+        private int PromptCapture(string title)
+        {
+            Form owner = FindForm();
+            using (KeyCaptureDialog dlg = new KeyCaptureDialog())
+            {
+                dlg.Title = title;
+                if (owner != null && !owner.IsDisposed) dlg.ShowDialog(owner);
+                else dlg.ShowDialog();
+                return dlg.CapturedVk;
+            }
+        }
+
+        private void RestoreBindRow(ChoiceRow row, int presetIndex, int customVk)
+        {
+            _loading = true;
+            row.SetIndexSilent(presetIndex);
+            if ((HoldHidePreset)presetIndex == HoldHidePreset.Custom && customVk > 0)
+                row.SetOptionText((int)HoldHidePreset.Custom, KeyCaptureDialog.Name(customVk));
+            _loading = false;
         }
 
         private void RaiseChanged()
