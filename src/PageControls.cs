@@ -66,6 +66,7 @@ namespace GameHelper
         private float _pressTo;
         private int _pressStart;
         private bool _pressed;
+        private int _shineStart = -10000;
 
         private string _caption = "Кнопка";
 
@@ -102,6 +103,9 @@ namespace GameHelper
 
         public void SetHover(bool hover)
         {
+            // Блик-полоса перезапускается каждый раз, когда курсор приходит
+            // «с улицы» — на уже подсвеченной кнопке повторно не бьёт.
+            if (hover && _hover < 0.05f) _shineStart = Environment.TickCount;
             _hoverFrom = _hover;
             _hoverTo = hover ? 1f : 0f;
             _hoverStart = Environment.TickCount;
@@ -207,7 +211,6 @@ namespace GameHelper
             }
 
             // Кнопка-капсула: радиус считается от высоты, а не берётся фиксированным.
-            // С прежними 10 px на высокой кнопке углы выглядели почти квадратными.
             float buttonRadius = Height / 2f;
 
             Color text;
@@ -229,6 +232,7 @@ namespace GameHelper
                     using (SolidBrush gloss = new SolidBrush(Color.FromArgb((int)(18f * _hover), Color.White)))
                         g.FillPath(gloss, path);
                 }
+                DrawShine(g, r, buttonRadius);
                 text = Theme.IsLight ? Color.White : Theme.BgDeep;
             }
             else
@@ -258,8 +262,7 @@ namespace GameHelper
                 text = Kind == ActionKind.Danger ? Theme.Danger : Theme.Text;
             }
 
-            // Иконка и подпись считаются одной группой и центрируются вместе,
-            // поэтому треугольник больше не наезжает на текст.
+            // Иконка и подпись центрируются вместе.
             float iconW = ShowPlay ? 10f : 0f;
             float gap = ShowPlay ? 9f : 0f;
             SizeF ts = g.MeasureString(Caption, Theme.BodyBold);
@@ -287,6 +290,41 @@ namespace GameHelper
                 sf.LineAlignment = StringAlignment.Center;
                 sf.FormatFlags = StringFormatFlags.NoWrap;
                 g.DrawString(Caption, Theme.BodyBold, tb, startX + iconW + gap, cy, sf);
+            }
+        }
+
+        /// <summary>Световая полоса пробегает по кнопке после наведения.</summary>
+        private void DrawShine(Graphics g, RectangleF r, float radius)
+        {
+            if (r.Width < 40f) return;
+            int age = Environment.TickCount - _shineStart;
+            const int ShineMs = 620;
+            if (age < 0 || age > ShineMs) return;
+            float t = age / (float)ShineMs;
+            float eased = Anim.EaseOutCubic(t);
+            float bandW = Math.Max(70f, r.Width * 0.5f);
+            float cx = r.X - bandW + (r.Width + bandW * 2f) * eased;
+            int peak = (int)(52f * (1f - t) * Math.Min(1f, _hover * 2f));
+            if (peak <= 0) return;
+            RectangleF bandRect = new RectangleF(cx - bandW / 2f, r.Y - 2f, bandW, r.Height + 4f);
+            using (GraphicsPath clipPath = Theme.RoundRect(r, radius))
+            {
+                g.SetClip(clipPath);
+                using (LinearGradientBrush band = new LinearGradientBrush(bandRect,
+                    Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f))
+                {
+                    System.Drawing.Drawing2D.ColorBlend blend = new System.Drawing.Drawing2D.ColorBlend(3);
+                    blend.Colors = new Color[]
+                    {
+                        Color.FromArgb(0, 255, 255, 255),
+                        Color.FromArgb(peak, 255, 255, 255),
+                        Color.FromArgb(0, 255, 255, 255)
+                    };
+                    blend.Positions = new float[] { 0f, 0.5f, 1f };
+                    band.InterpolationColors = blend;
+                    g.FillRectangle(band, bandRect);
+                }
+                g.ResetClip();
             }
         }
 

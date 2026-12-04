@@ -58,6 +58,11 @@ namespace GameHelper
         private readonly Timer _holdTimer;
         private PacedTimer _toastTimer;
         private readonly List<ToastItem> _toasts = new List<ToastItem>();
+        private PacedTimer _pulseTimer;   // медленная «дыхательная» подсветка
+        private PacedTimer _revealTimer;  // каскадное появление пунктов меню
+        private int _revealStart;
+        private string _titlePrev = "";
+        private int _titleStart;
         private ToolStripMenuItem _trayProfiles;
         private ToolStripMenuItem _trayPanel;
         private bool _trayExplained;
@@ -378,6 +383,14 @@ namespace GameHelper
             _toastTimer.Interval = Anim.FrameMs;
             _toastTimer.Tick += OnToastTick;
 
+            _pulseTimer = new PacedTimer();
+            _pulseTimer.Interval = 40;
+            _pulseTimer.Tick += OnPulseTick;
+
+            _revealTimer = new PacedTimer();
+            _revealTimer.Interval = Anim.FrameMs;
+            _revealTimer.Tick += OnRevealTick;
+
             _hoverTimer = new PacedTimer();
             _hoverTimer.Interval = Anim.FrameMs;
             _hoverTimer.Tick += OnHoverTick;
@@ -478,10 +491,31 @@ namespace GameHelper
             if (Anim.Smooth)
             {
                 if (!_introTimer.Enabled) _introTimer.Start();
+                _revealStart = Environment.TickCount;
+                if (!_revealTimer.Enabled) _revealTimer.Start();
             }
             else
             {
                 Opacity = 1f;
+                _revealStart = Environment.TickCount - 100000; // каскад не нужен
+            }
+            if (!_pulseTimer.Enabled) _pulseTimer.Start();
+
+            // Первое знакомство: один раз рассказываем про глобальные хоткеи.
+            if (!_prefs.HintsShown)
+            {
+                _prefs.HintsShown = true;
+                ScheduleSave();
+                Timer hint = new Timer();
+                hint.Interval = 3200;
+                hint.Tick += delegate
+                {
+                    hint.Stop();
+                    hint.Dispose();
+                    if (_closing || IsDisposed) return;
+                    Toast.Show("Ctrl+Alt+M — спрятать панель · Ctrl+Alt+V — сменить прицел");
+                };
+                hint.Start();
             }
             if (_prefs.ShowOverlayOnStart && !_overlayVisible) ToggleOverlay();
             if (_prefs.HudEnabled) ApplyHudVisibility();
@@ -643,6 +677,8 @@ namespace GameHelper
         {
             if (index < 0 || index >= _pages.Length) return;
             if (index == _activeIndex && _activePage != null) return;
+            _titlePrev = _activePage != null ? _activePage.PageTitle : "";
+            _titleStart = Environment.TickCount;
             bool slide = animate && Anim.Smooth && IsHandleCreated && _activePage != null &&
                          _pageHost.ClientSize.Width > 0 && _pageHost.ClientSize.Height > 0;
 
@@ -799,8 +835,6 @@ namespace GameHelper
                     _hoverTimer.Stop();
                 }
             }
-            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ghfps.log"),
-                Environment.TickCount + " " + _hoverAmount.ToString("F3") + System.Environment.NewLine);
             Invalidate(NavItemDirty());
         }
 
@@ -1165,17 +1199,43 @@ namespace GameHelper
             Theme.DrawText(g, "игровой центр", Theme.Tiny, Theme.Muted, 63f, 35f);
 
             Theme.DrawText(g, "РАЗДЕЛЫ", Theme.MonoSmall, Theme.MutedDim, 18f, 66f);
+            using (Pen line = new Pen(Theme.Alpha(Color.White, 16), 1f))
+            {
+                g.DrawLine(line, 92f, 71f, SidebarWidth - 18f, 71f);
+            }
 
-            // Скользящая белая капсула активного раздела.
-            float slideY = 90f + _navVisual * 44f;
+            int pulse = (int)(24f + 14f * Pulse());
+
+            // Скользящая белая капсула активного раздела: мягкое акцентное
+            // свечение под ней «дышит», сама капсула — градиент сверху вниз.
+            float pillReveal = 1f;
+            int activeOrdinal = NavOrdinal(_activeIndex);
+            if (activeOrdinal >= 0) pillReveal = RevealAmount(activeOrdinal);
+            float slideY = 90f + _navVisual * 44f + (1f - pillReveal) * 12f;
             RectangleF pill = new RectangleF(10f, slideY, 176f, 40f);
-            using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
-            using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.Text, 238))) g.FillPath(b, pp);
-            using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
-            using (LinearGradientBrush edge = new LinearGradientBrush(
-                new RectangleF(pill.X, pill.Y, pill.Width, pill.Height * 2f),
-                Color.FromArgb(130, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-            using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, pp);
+            if (pillReveal > 0.01f)
+            {
+                Theme.DrawGlow(g, pill, 14f, Theme.Accent, pulse, 9f);
+                using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
+                using (LinearGradientBrush b = new LinearGradientBrush(
+                    new RectangleF(pill.X, pill.Y, pill.Width, pill.Height + 1f),
+                    Theme.Alpha(Color.White, (int)(250f * pillReveal)),
+                    Theme.Alpha(Color.White, (int)(214f * pillReveal)), 90f))
+                {
+                    g.FillPath(b, pp);
+                }
+                using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
+                using (LinearGradientBrush edge = new LinearGradientBrush(
+                    new RectangleF(pill.X, pill.Y, pill.Width, pill.Height * 2f),
+                    Color.FromArgb((int)(150f * pillReveal), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, pp);
+                // акцентная точка справа внутри капсулы — живой пульс
+                using (SolidBrush dot = new SolidBrush(Theme.Alpha(Theme.Accent,
+                    (int)((90f + 120f * Pulse()) * pillReveal))))
+                {
+                    g.FillEllipse(dot, pill.Right - 17f, pill.Y + pill.Height / 2f - 3f, 7f, 7f);
+                }
+            }
 
             int[] visiblePages = VisibleNavPages();
             for (int item = 0; item < visiblePages.Length; item++)
@@ -1186,16 +1246,26 @@ namespace GameHelper
                 float hoverA = 0f;
                 if (i == _hoverNav && !active) hoverA = _hoverAmount;
                 else if (i == _hoverPrev && !active && _hoverNav < 0) hoverA = 1f - _hoverAmount;
+
+                // каскадное появление: пункт выплывает слева и проявляется
+                float e = RevealAmount(item);
+                if (e <= 0.01f) continue;
+                float dy = (1f - e) * 12f;
+                r.Offset(0f, dy);
+                int itemAlpha = (int)(255f * e);
+
                 if (hoverA > 0.01f)
                 {
                     using (GraphicsPath hpath = Theme.RoundRect(r, 14f))
-                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, (int)(14f * hoverA))))
+                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, (int)(14f * hoverA * e))))
                         g.FillPath(brush, hpath);
                 }
 
                 Color fg = active ? Theme.BgDeep
                     : (hoverA > 0.01f ? Theme.Mix(Theme.Muted, Theme.TextSoft, hoverA) : Theme.Muted);
-                DrawNavIcon(g, i, r.X + 24f, r.Y + r.Height / 2f, fg);
+                fg = Theme.Alpha(fg, itemAlpha);
+                float iconScale = 1f + 0.09f * hoverA; // иконка чуть приближается под курсором
+                DrawNavIconScaled(g, i, r.X + 24f, r.Y + r.Height / 2f, fg, iconScale);
                 Theme.DrawText(g, NavLabels[i], active ? Theme.BodyBold : Theme.Body, fg, r.X + 50f, r.Y + 11f);
             }
 
@@ -1369,7 +1439,9 @@ namespace GameHelper
                 float cy = top + 21f;
                 if (_overlayVisible)
                 {
-                    using (SolidBrush glow = new SolidBrush(Theme.Alpha(Theme.Accent, 40))) g.FillEllipse(glow, cx - 9f, cy - 9f, 18f, 18f);
+                    float breathe = 0.5f + 0.5f * Pulse();
+                    using (SolidBrush glow = new SolidBrush(Theme.Alpha(Theme.Accent, (int)(26f + 30f * breathe))))
+                        g.FillEllipse(glow, cx - 9f - 2f * breathe, cy - 9f - 2f * breathe, 18f + 4f * breathe, 18f + 4f * breathe);
                 }
                 using (SolidBrush dot = new SolidBrush(_overlayVisible ? Theme.Accent : Theme.MutedDim))
                 {
@@ -1452,6 +1524,22 @@ namespace GameHelper
                 if (r.Contains(x, y)) return i;
             }
             return -1;
+        }
+
+        /// <summary>Иконка пункта меню с лёгким масштабом (hover «приближает» значок).</summary>
+        private void DrawNavIconScaled(Graphics g, int index, float cx, float cy, Color color, float scale)
+        {
+            if (Math.Abs(scale - 1f) < 0.01f)
+            {
+                DrawNavIcon(g, index, cx, cy, color);
+                return;
+            }
+            System.Drawing.Drawing2D.GraphicsState st = g.Save();
+            g.TranslateTransform(cx, cy);
+            g.ScaleTransform(scale, scale);
+            g.TranslateTransform(-cx, -cy);
+            DrawNavIcon(g, index, cx, cy, color);
+            g.Restore(st);
         }
 
         private void DrawNavIcon(Graphics g, int index, float cx, float cy, Color color)
@@ -1637,10 +1725,19 @@ namespace GameHelper
                 using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, path);
             }
 
+            Theme.DrawText(g, "GAMEHELPER", Theme.Tiny, Theme.MutedDim, SidebarWidth + 22f, 6f);
             if (_activePage != null)
             {
-                Theme.DrawText(g, "GAMEHELPER", Theme.Tiny, Theme.MutedDim, SidebarWidth + 22f, 6f);
-                Theme.DrawText(g, _activePage.PageTitle, Theme.CardTitle, Theme.Text, SidebarWidth + 22f, 22f);
+                // Заголовок перелистывается: старый тает и уезжает вниз, новый
+                // проявляется с лёгким подъёмом — синхронно со слайдом страницы.
+                float t = Anim.EaseOutCubic(Math.Min(1f, (Environment.TickCount - _titleStart) / 220f));
+                if (!string.IsNullOrEmpty(_titlePrev) && t < 0.999f)
+                {
+                    Theme.DrawText(g, _titlePrev, Theme.CardTitle,
+                        Theme.Alpha(Theme.Muted, (int)(160f * (1f - t))), SidebarWidth + 22f, 22f + 6f * t);
+                }
+                Theme.DrawText(g, _activePage.PageTitle, Theme.CardTitle,
+                    Theme.Alpha(Theme.Text, (int)(255f * t)), SidebarWidth + 22f, 24f - 2f * t);
             }
 
             using (Pen line = new Pen(Theme.Alpha(Color.White, 14), 1f))
@@ -1670,7 +1767,9 @@ namespace GameHelper
                 float cy = top + 21f;
                 if (_overlayVisible)
                 {
-                    using (SolidBrush glow = new SolidBrush(Theme.Alpha(Theme.Accent, 32))) g.FillEllipse(glow, cx - 8f, cy - 8f, 16f, 16f);
+                    float breathe = 0.5f + 0.5f * Pulse();
+                    using (SolidBrush glow = new SolidBrush(Theme.Alpha(Theme.Accent, (int)(20f + 26f * breathe))))
+                        g.FillEllipse(glow, cx - 8f - 2f * breathe, cy - 8f - 2f * breathe, 16f + 4f * breathe, 16f + 4f * breathe);
                 }
                 using (SolidBrush dot = new SolidBrush(_overlayVisible ? Theme.Accent : Theme.MutedDim))
                 {
@@ -1982,7 +2081,7 @@ namespace GameHelper
                 Theme.Alpha(Theme.SurfaceRaised, Theme.IsLight ? 200 : 150),
                 Theme.Alpha(Theme.BorderSoft, 160), "", Theme.Tiny, Theme.Muted);
 
-            using (SolidBrush dot = new SolidBrush(known ? Theme.Accent : Theme.MutedDim))
+            using (SolidBrush dot = new SolidBrush(known ? Theme.Alpha(Theme.Accent, (int)(150f + 105f * Pulse())) : Theme.MutedDim))
                 g.FillEllipse(dot, chip.X + 10f, chip.Y + 10f, 5f, 5f);
 
             string label = known ? ("ИГРА · " + GameChipText()) : "ИГРА НЕ ВЫБРАНА";
@@ -3137,6 +3236,48 @@ namespace GameHelper
             return new Rectangle(Width - 380, bottom - count * 50 - 12, 392, count * 50 + 24);
         }
 
+        /// <summary>Медленный «вдох-выдох» для живых подсветок: 1.8 секунды цикл.</summary>
+        private float Pulse()
+        {
+            double t = Environment.TickCount / 1800.0 * Math.PI * 2.0;
+            return (float)(0.5 + 0.5 * Math.Sin(t));
+        }
+
+        private void OnPulseTick(object sender, EventArgs e)
+        {
+            if (_closing || IsDisposed)
+            {
+                _pulseTimer.Stop();
+                return;
+            }
+            Invalidate(new Rectangle(0, 40, SidebarWidth, 120));          // логотип и капсула
+            Invalidate(new Rectangle(SidebarWidth, Height - FooterHeight, 300, FooterHeight)); // статус
+            Invalidate(new Rectangle(Width - 460, 12, 240, 42));          // чип игры
+        }
+
+        /// <summary>Каскад появления пунктов меню при старте приложения.</summary>
+        private float RevealAmount(int ordinal)
+        {
+            if (!Anim.Smooth || _revealStart == 0) return 1f;
+            float t = (Environment.TickCount - _revealStart - ordinal * 55f) / 300f;
+            if (t <= 0f) return 0f;
+            if (t >= 1f) return 1f;
+            return Anim.EaseOutCubic(t);
+        }
+
+        private void OnRevealTick(object sender, EventArgs e)
+        {
+            if (_closing || IsDisposed)
+            {
+                _revealTimer.Stop();
+                return;
+            }
+            int elapsed = Environment.TickCount - _revealStart;
+            int total = 640 + VisibleNavPages().Length * 55 + 200;
+            Invalidate(new Rectangle(0, 60, SidebarWidth, Math.Min(Height, 90 + VisibleNavPages().Length * 44 + 60)));
+            if (elapsed > total) _revealTimer.Stop();
+        }
+
         private void OnToastTick(object sender, EventArgs e)
         {
             if (_closing || IsDisposed)
@@ -3184,8 +3325,16 @@ namespace GameHelper
                     Width - ToastWidth - 24f,
                     bottom - (idx + 1) * (ToastHeight + ToastGap) + slide,
                     ToastWidth, ToastHeight);
+                using (GraphicsPath shadow = Theme.RoundRect(new RectangleF(r.X, r.Y + 3f, r.Width, r.Height), Theme.RadiusSmall))
+                using (SolidBrush sh = new SolidBrush(Theme.Alpha(Color.Black, alpha / 5)))
+                {
+                    g.FillPath(sh, shadow);
+                }
                 using (GraphicsPath path = Theme.RoundRect(r, Theme.RadiusSmall))
-                using (SolidBrush fill = new SolidBrush(Theme.Alpha(Theme.SurfaceRaised, alpha)))
+                using (LinearGradientBrush fill = new LinearGradientBrush(
+                    new RectangleF(r.X, r.Y, r.Width, r.Height + 1f),
+                    Theme.Alpha(Theme.SurfaceRaised, alpha),
+                    Theme.Alpha(Theme.Surface, alpha), 90f))
                 {
                     g.FillPath(fill, path);
                 }
@@ -3194,11 +3343,12 @@ namespace GameHelper
                 {
                     g.DrawPath(pen, path);
                 }
-                using (SolidBrush dot = new SolidBrush(Theme.Alpha(Theme.Accent, alpha)))
+                using (GraphicsPath bar = Theme.RoundRect(new RectangleF(r.X + 10f, r.Y + r.Height / 2f - 8f, 3f, 16f), 1.5f))
+                using (SolidBrush accent = new SolidBrush(Theme.Alpha(Theme.Accent, alpha)))
                 {
-                    g.FillEllipse(dot, r.X + 14f, r.Y + r.Height / 2f - 3f, 6f, 6f);
+                    g.FillPath(accent, bar);
                 }
-                Theme.DrawText(g, item.Text, Theme.Body, Theme.Alpha(Theme.TextSoft, alpha), r.X + 30f, r.Y + r.Height / 2f - 9f);
+                Theme.DrawText(g, item.Text, Theme.Body, Theme.Alpha(Theme.TextSoft, alpha), r.X + 26f, r.Y + r.Height / 2f - 9f);
             }
         }
 
@@ -3545,6 +3695,8 @@ namespace GameHelper
             _pageTimer.Dispose();
             _navTimer.Dispose();
             if (_toastTimer != null) _toastTimer.Dispose();
+            if (_pulseTimer != null) _pulseTimer.Dispose();
+            if (_revealTimer != null) _revealTimer.Dispose();
             _filterTimer.Dispose();
             ColorGrade.Restore();
             _fitTimer.Dispose();

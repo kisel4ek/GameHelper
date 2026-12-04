@@ -348,6 +348,12 @@ namespace GameHelper
 
             RectangleF track = new RectangleF(Width - 36f, Height / 2f - 9f, 36f, 18f);
 
+            // Включённый тумблер мягко светится акцентом — видно издалека.
+            if (_knob > 0.05f)
+            {
+                Theme.DrawGlow(g, track, 9f, Theme.AccentTo, (int)(52f * _knob), 8f);
+            }
+
             // Цвет перетекает от Surface к акценту вместе с бегунком.
             Color fill = Theme.Mix(Theme.SurfaceRaised, Theme.AccentFrom, _knob);
             if (_hoverAmount > 0f) fill = Theme.Mix(fill, Color.White, 0.06f * _hoverAmount);

@@ -255,6 +255,7 @@ namespace GameHelper
         public HoldHidePreset HideToggle = HoldHidePreset.Off;
         public int HideToggleCustomVk;
         public bool StartWithWindows = false;
+        public bool HintsShown = false; // подсказку про хоткеи показали один раз
         public bool ShowOverlayOnStart = false;
         public bool SmoothAnimations = true;
 
@@ -359,6 +360,7 @@ namespace GameHelper
             HoldHideCustomVk = other.HoldHideCustomVk;
             HideToggleCustomVk = other.HideToggleCustomVk;
             StartWithWindows = other.StartWithWindows;
+            HintsShown = other.HintsShown;
             ShowOverlayOnStart = other.ShowOverlayOnStart;
             SmoothAnimations = other.SmoothAnimations;
             Theme = other.Theme;
@@ -985,6 +987,9 @@ namespace GameHelper
                         case "app.startwithwindows":
                             prefs.StartWithWindows = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                             break;
+                        case "app.hintsshown":
+                            prefs.HintsShown = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                            break;
                         case "app.showoverlayonstart":
                             prefs.ShowOverlayOnStart = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
                             break;
@@ -1198,6 +1203,7 @@ namespace GameHelper
                 lines.Add("app.holdhidevk=" + prefs.HoldHideCustomVk.ToString(CultureInfo.InvariantCulture));
                 lines.Add("app.hidetogglevk=" + prefs.HideToggleCustomVk.ToString(CultureInfo.InvariantCulture));
                 lines.Add("app.startwithwindows=" + (prefs.StartWithWindows ? "1" : "0"));
+                lines.Add("app.hintsshown=" + (prefs.HintsShown ? "1" : "0"));
                 lines.Add("app.showoverlayonstart=" + (prefs.ShowOverlayOnStart ? "1" : "0"));
                 lines.Add("app.theme=" + prefs.Theme);
                 lines.Add("app.smoothanims=" + (prefs.SmoothAnimations ? "1" : "0"));
