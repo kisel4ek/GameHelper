@@ -7,10 +7,11 @@ using System.Windows.Forms;
 namespace GameHelper
 {
     /// <summary>
-    /// Модальное окно захвата клавиши: пользователь нажимает любую клавишу
-    /// или кнопку мыши — она становится биндом. Esc отменяет.
-    /// Опрос идёт через GetAsyncKeyState (15 мс), поэтому ловятся и клавиши,
-    /// и боковые кнопки мыши независимо от фокуса.
+    /// Окно захвата клавиши: стеклянная карточка по центру приложения,
+    /// всегда в границах экрана. Пользователь нажимает клавишу или кнопку
+    /// мыши — она становится биндом. Esc отменяет.
+    /// Опрос через GetAsyncKeyState (15 мс): ловятся и боковые кнопки мыши
+    /// независимо от фокуса, а обычные клавиши — только когда окно активно.
     /// </summary>
     internal sealed class KeyCaptureDialog : Form
     {
@@ -19,7 +20,7 @@ namespace GameHelper
         private readonly Timer _poll = new Timer();
         private bool _armed;
 
-        public string Title = "НОВЫЙ БИНД";
+        public string Title = "ЗАПИСЬ БИНДА";
 
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
@@ -38,13 +39,33 @@ namespace GameHelper
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
+            TopMost = true; // окно записи всегда поверх — его видно из любой игры в окне
             DoubleBuffered = true;
-            Size = new Size(430, 116);
+            Size = new Size(470, 168);
             BackColor = Theme.Surface;
             KeyPreview = true;
 
-            _poll.Interval = 15;
             _poll.Tick += OnPoll;
+
+            Paint += delegate(object s, PaintEventArgs e) { Draw(e.Graphics); };
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+
+            // Держим окно целиком на экране: если родитель у самого края — подтягиваем.
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            int x = Math.Max(wa.Left + 8, Math.Min(Left, wa.Right - Width - 8));
+            int y = Math.Max(wa.Top + 8, Math.Min(Top, wa.Bottom - Height - 8));
+            Location = new Point(x, y);
+
+            using (GraphicsPath path = Theme.RoundRect(new RectangleF(0, 0, Width, Height), Theme.CardRadius))
+            {
+                Region = new Region(path);
+            }
+
+            Activate();
             _poll.Start();
 
             Timer warmup = new Timer();
@@ -56,8 +77,6 @@ namespace GameHelper
                 warmup.Dispose();
             };
             warmup.Start();
-
-            Paint += delegate(object s, PaintEventArgs e) { Draw(e.Graphics); };
         }
 
         protected override bool ShowWithoutActivation { get { return false; } }
@@ -72,21 +91,15 @@ namespace GameHelper
             }
         }
 
-        private int _pollCount;
-
-        private void Log(string s)
-        {
-            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ghbind.log"),
-                "dlg: " + s + System.Environment.NewLine);
-        }
+        private int _pulseTick;
 
         private void OnPoll(object sender, EventArgs e)
         {
             if (Disposing || IsDisposed) return;
             if (!_armed) return;
-            _pollCount++;
-            if (_pollCount % 8 == 0)
-                Log("poll#" + _pollCount + " fg=" + (GetForegroundWindow() == Handle));
+
+            // Пульсирующая рамка — видно, что окно ждёт нажатие.
+            if (++_pulseTick % 6 == 0) Invalidate();
 
             // Клавиатура пишется только когда окно записи в фокусе: набор текста
             // в других программах не должен забивать бинд случайными клавишами.
@@ -103,7 +116,7 @@ namespace GameHelper
             GetCursorPos(out cur);
             Rectangle bounds = new Rectangle(Location, Size);
 
-            for (int vk = 0x04; vk <= 0xFE; vk++)
+            for (int vk = 0x01; vk <= 0xFE; vk++)
             {
                 if (IsSkipped(vk)) continue;
                 if ((GetAsyncKeyState(vk) & 0x8000) == 0) continue;
@@ -139,30 +152,33 @@ namespace GameHelper
 
         private void Draw(Graphics g)
         {
+            float pulse = 0.5f + 0.5f * (float)Math.Sin(Environment.TickCount / 450.0 * Math.PI * 2.0);
             RectangleF rr = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             using (GraphicsPath path = Theme.RoundRect(rr, Theme.CardRadius))
             {
-                using (SolidBrush b = new SolidBrush(Theme.SurfaceRaised)) g.FillPath(b, path);
-                using (Pen p = new Pen(Theme.Alpha(Theme.Accent, 120), 1f)) g.DrawPath(p, path);
+                using (LinearGradientBrush b = new LinearGradientBrush(
+                    new RectangleF(0, 0, Width, Height + 1f),
+                    Theme.SurfaceRaised, Theme.Surface, 90f))
+                {
+                    g.FillPath(b, path);
+                }
+                using (Pen p = new Pen(Theme.Alpha(Theme.Accent, (int)(70f + 80f * pulse)), 1.4f)) g.DrawPath(p, path);
             }
-            Theme.DrawText(g, Title, Theme.Tiny, Theme.Accent, 24f, 20f);
-            Theme.DrawText(g, "Нажмите клавишу (окно в фокусе) или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 38f);
-            Theme.DrawText(g, "ЛКМ/ПКМ — клик по этому окну · Mouse 4/5 — где угодно", Theme.Tiny, Theme.Muted, 24f, 60f);
-            Theme.DrawText(g, "Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 82f);
-        }
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            Log("closing stack=" + new System.Diagnostics.StackTrace(true).GetFrame(1).GetMethod().Name);
-            base.OnClosing(e);
-        }
+            // Акцентная планка слева от заголовка.
+            using (GraphicsPath bar = Theme.RoundRect(new RectangleF(24f, 21f, 3f, 14f), 1.5f))
+            using (SolidBrush accent = new SolidBrush(Theme.Accent))
+            {
+                g.FillPath(accent, bar);
+            }
 
-        protected override void OnFormClosed(FormClosedEventArgs e)
-        {
-            Log("closed result=" + DialogResult);
-            base.OnFormClosed(e);
-            _poll.Stop();
-            _poll.Dispose();
+            Theme.DrawText(g, Title, Theme.Tiny, Theme.Accent, 34f, 21f);
+            Theme.DrawText(g, "Нажми клавишу или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 44f);
+
+            Theme.DrawText(g, "Клавиши — окно в фокусе", Theme.Small, Theme.Muted, 24f, 76f);
+            Theme.DrawText(g, "ЛКМ и ПКМ — клик по этому окну", Theme.Small, Theme.Muted, 24f, 96f);
+            Theme.DrawText(g, "Mouse 4/5 и средняя — где угодно", Theme.Small, Theme.Muted, 24f, 116f);
+            Theme.DrawText(g, "Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 140f);
         }
 
         /// <summary>Читаемое имя клавиши для отображения в списке.</summary>

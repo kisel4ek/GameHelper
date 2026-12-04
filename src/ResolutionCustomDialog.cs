@@ -88,6 +88,16 @@ namespace GameHelper
             return box;
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            // Окно всегда целиком на экране, даже если родитель у самого края.
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            int x = Math.Max(wa.Left + 8, Math.Min(Left, wa.Right - Width - 8));
+            int y = Math.Max(wa.Top + 8, Math.Min(Top, wa.Bottom - Height - 8));
+            Location = new Point(x, y);
+        }
+
         private void AddLabel(string text, int x, int y)
         {
             Label label = new Label();

@@ -247,11 +247,27 @@ namespace GameHelper
         {
             Graphics g = e.Graphics;
             Theme.Setup(g);
-            g.Clear(Theme.Bg);
+            using (LinearGradientBrush bg = new LinearGradientBrush(
+                new RectangleF(0, 0, Width, Height), Theme.Bg, Theme.BgDeep, 90f))
+            {
+                g.FillRectangle(bg, ClientRectangle);
+            }
             _hits.Clear();
 
-            Theme.DrawText(g, "ADMIN // GAMEHELPER", Theme.MonoSmall, Theme.Accent, 16f, 6f);
-            Theme.DrawText(g, "Панель владельца — ключи, лимиты и блокировки", Theme.Small, Theme.Muted, 16f, 22f);
+            // Стеклянная шапка: заголовок и подзаголовок в карточке с акцентом.
+            RectangleF head = new RectangleF(10f, 6f, Width - 20f, 40f);
+            using (GraphicsPath hp = Theme.RoundRect(head, 14f))
+            {
+                using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.SurfaceRaised, 190))) g.FillPath(b, hp);
+                using (Pen p = new Pen(Theme.Alpha(Theme.BorderSoft, 140), 1f)) g.DrawPath(p, hp);
+            }
+            using (GraphicsPath bar = Theme.RoundRect(new RectangleF(22f, 14f, 3f, 12f), 1.5f))
+            using (SolidBrush accent = new SolidBrush(Theme.Accent))
+            {
+                g.FillPath(accent, bar);
+            }
+            Theme.DrawText(g, "ADMIN // GAMEHELPER", Theme.MonoSmall, Theme.Accent, 34f, 12f);
+            Theme.DrawText(g, "Панель владельца — ключи, лимиты и блокировки", Theme.Small, Theme.Muted, 34f, 28f);
 
             DrawChip(g, BackRect, "← ВЕРНУТЬСЯ", "close", "");
 

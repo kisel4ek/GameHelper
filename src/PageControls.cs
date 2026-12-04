@@ -435,10 +435,14 @@ namespace GameHelper
 
             if (!Sliding || ShotOld == null || ShotNew == null) return;
 
+            // Уходит: тает и слегка уплывает вверх. Приходит: проявляется,
+            // поднимаясь на своё место — страницы «пролистываются», как стекло.
             float eased = Anim.EaseOutCubic(Progress);
-            int dy = (int)Math.Round(12f * (1f - eased));
-            DrawShot(g, ShotOld, 0, (int)(200 + 55 * (1f - eased)));
-            DrawShot(g, ShotNew, dy, (int)(255 * eased));
+            int dyNew = (int)Math.Round(14f * (1f - eased));
+            int dyOld = (int)Math.Round(-10f * eased);
+            int alphaOld = (int)(255f * (1f - eased * eased));
+            DrawShot(g, ShotOld, dyOld, alphaOld);
+            DrawShot(g, ShotNew, dyNew, (int)(255 * eased));
         }
 
         private void DrawShot(Graphics g, Bitmap shot, int dy, int alpha)

@@ -806,7 +806,7 @@ namespace GameHelper
             }
 
             float elapsed = Environment.TickCount - _slideStart;
-            _slideProgress = Math.Min(1f, elapsed / 160f);
+            _slideProgress = Math.Min(1f, elapsed / 240f);
 
             if (_slideProgress >= 1f)
             {
@@ -1210,35 +1210,29 @@ namespace GameHelper
 
             int pulse = (int)(24f + 14f * Pulse());
 
-            // Скользящая белая капсула активного раздела: мягкое акцентное
-            // свечение под ней «дышит», сама капсула — градиент сверху вниз.
+            // Стеклянный кружок активного раздела: скользит пружинно,
+            // акцентное свечение под ним «дышит».
             float pillReveal = 1f;
             int activeOrdinal = NavOrdinal(_activeIndex);
             if (activeOrdinal >= 0) pillReveal = RevealAmount(activeOrdinal);
             float slideY = 90f + _navVisual * 44f + (1f - pillReveal) * 12f;
-            RectangleF pill = new RectangleF(10f, slideY, 176f, 40f);
+            RectangleF pill = new RectangleF(14f, slideY + 3f, 34f, 34f);
             if (pillReveal > 0.01f)
             {
-                Theme.DrawGlow(g, pill, 14f, Theme.Accent, pulse, 9f);
-                using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
+                Theme.DrawGlow(g, pill, 17f, Theme.Accent, pulse, 10f);
+                using (GraphicsPath pp = Theme.RoundRect(pill, 17f))
                 using (LinearGradientBrush b = new LinearGradientBrush(
                     new RectangleF(pill.X, pill.Y, pill.Width, pill.Height + 1f),
-                    Theme.Alpha(Color.White, (int)(250f * pillReveal)),
-                    Theme.Alpha(Color.White, (int)(214f * pillReveal)), 90f))
+                    Theme.Alpha(Color.White, (int)(252f * pillReveal)),
+                    Theme.Alpha(Color.White, (int)(222f * pillReveal)), 90f))
                 {
                     g.FillPath(b, pp);
                 }
-                using (GraphicsPath pp = Theme.RoundRect(pill, 14f))
+                using (GraphicsPath pp = Theme.RoundRect(pill, 17f))
                 using (LinearGradientBrush edge = new LinearGradientBrush(
                     new RectangleF(pill.X, pill.Y, pill.Width, pill.Height * 2f),
-                    Color.FromArgb((int)(150f * pillReveal), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                    Color.FromArgb((int)(160f * pillReveal), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
                 using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, pp);
-                // акцентная точка справа внутри капсулы — живой пульс
-                using (SolidBrush dot = new SolidBrush(Theme.Alpha(Theme.Accent,
-                    (int)((90f + 120f * Pulse()) * pillReveal))))
-                {
-                    g.FillEllipse(dot, pill.Right - 17f, pill.Y + pill.Height / 2f - 3f, 7f, 7f);
-                }
             }
 
             int[] visiblePages = VisibleNavPages();
@@ -1258,11 +1252,18 @@ namespace GameHelper
                 r.Offset(0f, dy);
                 int itemAlpha = (int)(255f * e);
 
-                if (hoverA > 0.01f)
+                // Стеклянный кружок под иконкой: у активного — белый (рисуется
+                // скользящим кружком выше), у остальных — дышащее стекло.
+                if (!active)
                 {
-                    using (GraphicsPath hpath = Theme.RoundRect(r, 14f))
-                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, (int)(14f * hoverA * e))))
-                        g.FillPath(brush, hpath);
+                    RectangleF glass = new RectangleF(r.X + 14f, r.Y + 3f, 34f, 34f);
+                    using (GraphicsPath gp = Theme.RoundRect(glass, 17f))
+                    {
+                        using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.Text, (int)((7f + 9f * hoverA) * e))))
+                            g.FillPath(b, gp);
+                        using (Pen pen = new Pen(Theme.Alpha(Theme.Text, (int)((12f + 36f * hoverA) * e)), 1f))
+                            g.DrawPath(pen, gp);
+                    }
                 }
 
                 Color fg = active ? Theme.BgDeep
@@ -1270,7 +1271,7 @@ namespace GameHelper
                 fg = Theme.Alpha(fg, itemAlpha);
                 float iconScale = 1f + 0.09f * hoverA; // иконка чуть приближается под курсором
                 DrawNavIconScaled(g, i, r.X + 24f, r.Y + r.Height / 2f, fg, iconScale);
-                Theme.DrawText(g, NavLabels[i], active ? Theme.BodyBold : Theme.Body, fg, r.X + 50f, r.Y + 11f);
+                Theme.DrawText(g, NavLabels[i], active ? Theme.BodyBold : Theme.Body, fg, r.X + 58f, r.Y + 11f);
             }
 
             DrawSidebarAction(g);

@@ -397,12 +397,9 @@ namespace GameHelper
     }
 
     /// <summary>
-    /// Строка бинда: клик по строке переводит её в режим записи — следующая
-    /// клавиша или кнопка мыши становится биндом. Без модальных окон: нажатия
-    /// ловит сама строка (GetAsyncKeyState, 60 кадров/с), поэтому режим работает
-    /// независимо от фокуса. ЛКМ/ПКМ записываются только по самой строке,
-    /// остальные клавиши — при курсоре над окном приложения, Mouse 4/5 — глобально.
-    /// Правый клик по строке вне записи — сброс бинда.
+    /// Строка бинда: клик открывает окно записи — стеклянную карточку по центру
+    /// приложения. Нажатая клавиша или кнопка мыши становится биндом,
+    /// правый клик по строке — сброс.
     /// </summary>
     internal sealed class BindRow : BufferedControl
     {
@@ -411,20 +408,9 @@ namespace GameHelper
         private HoldHidePreset _preset;
         private int _vk;
         private bool _hover;
-        private bool _capturing;
-        private int _captureWarm;
-        private readonly PacedTimer _cap;
+        private bool _dialogOpen;
 
         public event EventHandler BindChanged;
-
-        [DllImport("user32.dll")]
-        private static extern short GetAsyncKeyState(int vKey);
-
-        [DllImport("user32.dll")]
-        private static extern bool GetCursorPos(out POINT p);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct POINT { public int X, Y; }
 
         public BindRow(string title, string captureTitle, HoldHidePreset preset, int vk)
         {
@@ -433,18 +419,12 @@ namespace GameHelper
             _preset = preset;
             _vk = vk;
             BackColor = Color.Transparent;
-
-            _cap = new PacedTimer();
-            _cap.Interval = Anim.FrameMs;
-            _cap.Tick += OnCapPoll;
         }
 
         public void Init(HoldHidePreset preset, int vk)
         {
             _preset = preset;
             _vk = vk;
-            _capturing = false;
-            _cap.Stop();
             Invalidate();
         }
 
@@ -467,45 +447,40 @@ namespace GameHelper
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (_capturing)
-            {
-                // Клик в режиме записи: ЛКМ/ПКМ по строке — записать её как бинд,
-                // клик мимо строки — отмена.
-                if (e.Button == MouseButtons.Left) CaptureVk(0x01);
-                else if (e.Button == MouseButtons.Right) CaptureVk(0x02);
-                else CancelCapture();
-            }
-            else
-            {
-                if (e.Button == MouseButtons.Left) StartCapture();
-                else if (e.Button == MouseButtons.Right) Clear();
-            }
+            if (e.Button == MouseButtons.Left) Capture();
+            else if (e.Button == MouseButtons.Right) Clear();
             base.OnMouseUp(e);
         }
 
-        private void StartCapture()
+        /// <summary>Открывает окно записи: стеклянная карточка по центру окна,
+        /// всегда в границах экрана. ЛКМ/ПКМ — кликом по окну, клавиши — в фокусе,
+        /// боковые кнопки мыши — где угодно.</summary>
+        private void Capture()
         {
-            _capturing = true;
-            _captureWarm = Environment.TickCount + 350; // клик-инициатор не должен записаться
-            _cap.Start();
-            Invalidate();
-        }
-
-        private void CancelCapture()
-        {
-            _capturing = false;
-            _cap.Stop();
-            Invalidate();
-        }
-
-        private void CaptureVk(int vk)
-        {
-            _capturing = false;
-            _cap.Stop();
-            _preset = HoldHidePreset.Custom;
-            _vk = vk;
-            Invalidate();
-            Raise();
+            if (_dialogOpen) return;
+            Form owner = FindForm();
+            if (owner == null || !owner.IsHandleCreated) return;
+            _dialogOpen = true;
+            try
+            {
+                using (KeyCaptureDialog dlg = new KeyCaptureDialog())
+                {
+                    dlg.Title = _captureTitle;
+                    if (dlg.ShowDialog(owner) == DialogResult.OK)
+                    {
+                        _preset = HoldHidePreset.Custom;
+                        _vk = dlg.CapturedVk;
+                        Invalidate();
+                        Raise();
+                    }
+                }
+            }
+            finally
+            {
+                _dialogOpen = false;
+                // вернём фокус приложению после закрытия окна записи
+                if (owner != null && owner.IsHandleCreated) owner.Activate();
+            }
         }
 
         private void Clear()
@@ -522,70 +497,8 @@ namespace GameHelper
             if (BindChanged != null) BindChanged(this, EventArgs.Empty);
         }
 
-        /// <summary>Опрос нажатий в режиме записи.</summary>
-        private void OnCapPoll(object sender, EventArgs e)
-        {
-            if (Disposing || IsDisposed || !_capturing) return;
-            if (Environment.TickCount < _captureWarm) return;
-
-            POINT cur = new POINT();
-            GetCursorPos(out cur);
-
-            Form form = FindForm();
-            Rectangle formBounds = form != null ? form.Bounds : Rectangle.Empty;
-            Rectangle rowBounds = Rectangle.Empty;
-            if (Parent != null)
-            {
-                Point tl = Parent.PointToScreen(Location);
-                rowBounds = new Rectangle(tl.X, tl.Y, Width, Height);
-            }
-            bool overRow = rowBounds.Contains(cur.X, cur.Y);
-            bool overApp = formBounds.Contains(cur.X, cur.Y);
-
-            // Esc — отмена (курсор над приложением).
-            if (overApp && (GetAsyncKeyState(0x1B) & 0x8000) != 0)
-            {
-                CancelCapture();
-                return;
-            }
-
-            // ЛКМ/ПКМ: только по самой строке.
-            if (overRow)
-            {
-                if ((GetAsyncKeyState(0x01) & 0x8000) != 0) { CaptureVk(0x01); return; }
-                if ((GetAsyncKeyState(0x02) & 0x8000) != 0) { CaptureVk(0x02); return; }
-            }
-
-            // Средняя и боковые кнопки мыши — явное намерение, ловим глобально.
-            if ((GetAsyncKeyState(0x04) & 0x8000) != 0) { CaptureVk(0x04); return; }
-            if ((GetAsyncKeyState(0x05) & 0x8000) != 0) { CaptureVk(0x05); return; }
-            if ((GetAsyncKeyState(0x06) & 0x8000) != 0) { CaptureVk(0x06); return; }
-
-            // Клавиатура — только когда курсор над окном приложения:
-            // набор текста в других программах не забивает бинд.
-            if (overApp)
-            {
-                for (int vk = 0x08; vk <= 0xFE; vk++)
-                {
-                    if (IsSkipped(vk)) continue;
-                    if ((GetAsyncKeyState(vk) & 0x8000) != 0) { CaptureVk(vk); return; }
-                }
-            }
-        }
-
-        private static bool IsSkipped(int vk)
-        {
-            if (vk <= 0x02) return true;                 // ЛКМ/ПКМ обрабатываются отдельно
-            if (vk >= 0x10 && vk <= 0x14) return true;   // модификаторы
-            if (vk >= 0x5B && vk <= 0x5C) return true;   // Win
-            if (vk >= 0xA0 && vk <= 0xA5) return true;   // Shift/Ctrl/Alt слева и справа
-            if (vk >= 0xE0 && vk <= 0xE8) return true;   // резервные
-            return false;
-        }
-
         public string Label()
         {
-            if (_capturing) return "Нажми клавишу...";
             if (_preset == HoldHidePreset.Custom) return KeyCaptureDialog.Name(_vk);
             switch (_preset)
             {
@@ -602,19 +515,19 @@ namespace GameHelper
         {
             Graphics g = e.Graphics;
             Prepare(g);
-            Theme.DrawText(g, _title, Theme.Body, _hover || _capturing ? Theme.TextSoft : Theme.Muted, 0f, Height / 2f - 9f);
+            Theme.DrawText(g, _title, Theme.Body, _hover ? Theme.TextSoft : Theme.Muted, 0f, Height / 2f - 9f);
 
             RectangleF pill = new RectangleF(Math.Max(96f, Width * 0.42f) + 6f, 3f, Width - Math.Max(96f, Width * 0.42f) - 6f, Height - 6f);
-            Color fill = _capturing ? Theme.SurfaceHover : (_hover ? Theme.SurfaceHover : Theme.SurfaceRaised);
+            Color fill = _hover ? Theme.SurfaceHover : Theme.SurfaceRaised;
             using (GraphicsPath path = Theme.RoundRect(pill, Theme.RadiusSmall))
             using (SolidBrush b = new SolidBrush(fill))
             {
                 g.FillPath(b, path);
-                using (Pen pen = new Pen(_capturing ? Theme.Accent : (_hover ? Theme.Border : Theme.BorderSoft), _capturing ? 1.6f : 1f))
+                using (Pen pen = new Pen(_hover ? Theme.Border : Theme.BorderSoft, 1f))
                     g.DrawPath(pen, path);
             }
             bool bound = _preset != HoldHidePreset.Off;
-            Theme.DrawTextCentered(g, Label(), Theme.MonoBold, _capturing ? Theme.Accent : (_hover ? Theme.Text : (bound ? Theme.TextSoft : Theme.Muted)),
+            Theme.DrawTextCentered(g, Label(), Theme.MonoBold, _hover ? Theme.Text : (bound ? Theme.TextSoft : Theme.Muted),
                 new RectangleF(pill.X + 16f, pill.Y, pill.Width - 32f, pill.Height));
         }
     }
