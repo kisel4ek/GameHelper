@@ -24,6 +24,15 @@ namespace GameHelper
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out POINT p);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT { public int X, Y; }
+
         public KeyCaptureDialog()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -63,28 +72,58 @@ namespace GameHelper
             }
         }
 
+        private int _pollCount;
+
+        private void Log(string s)
+        {
+            System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ghbind.log"),
+                "dlg: " + s + System.Environment.NewLine);
+        }
+
         private void OnPoll(object sender, EventArgs e)
         {
             if (Disposing || IsDisposed) return;
             if (!_armed) return;
+            _pollCount++;
+            if (_pollCount % 8 == 0)
+                Log("poll#" + _pollCount + " fg=" + (GetForegroundWindow() == Handle));
 
-            if ((GetAsyncKeyState(0x1B) & 0x8000) != 0) // Esc — отмена
+            // Клавиатура пишется только когда окно записи в фокусе: набор текста
+            // в других программах не должен забивать бинд случайными клавишами.
+            bool foreground = GetForegroundWindow() == Handle;
+
+            if (foreground && (GetAsyncKeyState(0x1B) & 0x8000) != 0) // Esc — отмена
             {
                 DialogResult = DialogResult.Cancel;
                 Close();
                 return;
             }
 
+            POINT cur = new POINT();
+            GetCursorPos(out cur);
+            Rectangle bounds = new Rectangle(Location, Size);
+
             for (int vk = 0x04; vk <= 0xFE; vk++)
             {
                 if (IsSkipped(vk)) continue;
-                if ((GetAsyncKeyState(vk) & 0x8000) != 0)
+                if ((GetAsyncKeyState(vk) & 0x8000) == 0) continue;
+
+                if (vk == 0x01 || vk == 0x02)
                 {
-                    CapturedVk = vk;
-                    DialogResult = DialogResult.OK;
-                    Close();
-                    return;
+                    // ЛКМ/ПКМ записываются только кликом по самому окну записи —
+                    // иначе случайные клики по интерфейсу забивают бинд.
+                    if (!bounds.Contains(cur.X, cur.Y)) continue;
                 }
+                else if (vk > 0x06 && !foreground)
+                {
+                    continue; // обычные клавиши — только в фокусе окна записи
+                }
+                // 0x04..0x06 (средняя, Mouse 4/5) — глобально: это явное намерение.
+
+                CapturedVk = vk;
+                DialogResult = DialogResult.OK;
+                Close();
+                return;
             }
         }
 
@@ -107,12 +146,20 @@ namespace GameHelper
                 using (Pen p = new Pen(Theme.Alpha(Theme.Accent, 120), 1f)) g.DrawPath(p, path);
             }
             Theme.DrawText(g, Title, Theme.Tiny, Theme.Accent, 24f, 20f);
-            Theme.DrawText(g, "Нажмите клавишу или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 40f);
-            Theme.DrawText(g, "Кнопки мыши записываются · Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 72f);
+            Theme.DrawText(g, "Нажмите клавишу (окно в фокусе) или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 38f);
+            Theme.DrawText(g, "ЛКМ/ПКМ — клик по этому окну · Mouse 4/5 — где угодно", Theme.Tiny, Theme.Muted, 24f, 60f);
+            Theme.DrawText(g, "Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 82f);
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            Log("closing stack=" + new System.Diagnostics.StackTrace(true).GetFrame(1).GetMethod().Name);
+            base.OnClosing(e);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            Log("closed result=" + DialogResult);
             base.OnFormClosed(e);
             _poll.Stop();
             _poll.Dispose();
