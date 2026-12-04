@@ -661,7 +661,11 @@ namespace GameHelper
                 }
             }
             catch { }
-            return Environment.ProcessorCount + " потоков CPU  ·  " + ram + "  ·  " + Environment.OSVersion.VersionString;
+            string os;
+            Version v = Environment.OSVersion.Version;
+            if (v.Build >= 22000) os = "Windows 11 (" + v.Build + ")";
+            else os = "Windows 10 (" + v.Build + ")";
+            return Environment.ProcessorCount + " потоков CPU  ·  " + ram + "  ·  " + os;
         }
 
         public static void OpenStartup()

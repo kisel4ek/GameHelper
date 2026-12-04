@@ -78,17 +78,17 @@ namespace GameHelper
             Controls.Add(_applyGraphics);
 
             _new = new ActionButton("НОВЫЙ", ActionKind.Soft);
-            _new.SetBounds(34, 352, 112, 34);
+            _new.SetBounds(34, 352, 120, 36);
             _new.Click += delegate { NewProfile(); };
             Controls.Add(_new);
 
             _delete = new ActionButton("УДАЛИТЬ", ActionKind.Danger);
-            _delete.SetBounds(154, 352, 112, 34);
+            _delete.SetBounds(162, 352, 120, 36);
             _delete.Click += delegate { DeleteProfile(); };
             Controls.Add(_delete);
 
             _apply = new ActionButton("ПРИМЕНИТЬ", ActionKind.Primary);
-            _apply.SetBounds(274, 352, 144, 34);
+            _apply.SetBounds(290, 352, 128, 36);
             _apply.Click += delegate
             {
                 if (SelectedProfile == null) return;
@@ -97,7 +97,7 @@ namespace GameHelper
             Controls.Add(_apply);
 
             _capture = new ActionButton("ЗАХВАТИТЬ ТЕКУЩИЕ НАСТРОЙКИ", ActionKind.Ghost);
-            _capture.SetBounds(34, 394, 384, 34);
+            _capture.SetBounds(34, 396, 384, 36);
             _capture.Click += delegate
             {
                 if (SelectedProfile == null) return;
@@ -147,7 +147,7 @@ namespace GameHelper
             Controls.Add(_refresh);
 
             _save = new ActionButton("СОХРАНИТЬ", ActionKind.Soft);
-            _save.SetBounds(474, 400, 150, 34);
+            _save.SetBounds(474, 396, 150, 36);
             _save.Click += delegate { CommitEditor(); SaveAndNotify("Профиль сохранён."); };
             Controls.Add(_save);
 

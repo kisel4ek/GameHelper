@@ -134,7 +134,7 @@ namespace GameHelper
             };
             Controls.Add(_repeat);
 
-            _random = new LabeledSlider("Случайная", " мс", 0, 500, macro.RandomDelayMs);
+            _random = new LabeledSlider("Случайный разброс", " мс", 0, 500, macro.RandomDelayMs);
             _random.Step = 10;
             _random.SetBounds(34, 516, 604, 34);
             _random.ValueChanged += delegate
@@ -506,7 +506,7 @@ namespace GameHelper
             DrawMacroBar(g);
             
 
-            Theme.DrawText(g, "НАЖМИТЕ × СПРАВА ОТ ШАГА, ЧТОБЫ УДАЛИТЬ", Theme.Tiny, Theme.MutedDim, 688f, 70f);
+            Theme.DrawText(g, "Правый клик по шагу — удалить", Theme.Tiny, Theme.MutedDim, 688f, 70f);
             DrawSteps(g);
 
             Theme.DrawText(g, "СТАТУС", Theme.Tiny, Theme.MutedDim, 34f, 376f);
@@ -592,7 +592,7 @@ namespace GameHelper
             if (steps.Count < 8)
             {
                 float y = 96f + steps.Count * 56f;
-                Theme.DrawText(g, "Свободно ещё: " + (8 - steps.Count) + " из 8", Theme.Tiny, Theme.MutedDim, 688f, y + 8f);
+                Theme.DrawText(g, "Свободно шагов: " + (8 - steps.Count) + " из 8", Theme.Tiny, Theme.MutedDim, 688f, y + 8f);
             }
         }
 

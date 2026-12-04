@@ -346,7 +346,7 @@ namespace GameHelper
             Prepare(g);
             Theme.DrawText(g, _title, Theme.Body, Theme.Mix(Theme.Muted, Theme.TextSoft, _hoverAmount), 0f, Height / 2f - 9f);
 
-            RectangleF track = new RectangleF(Width - 36f, Height / 2f - 9f, 36f, 18f);
+            RectangleF track = new RectangleF(Width - 44f, Height / 2f - 12f, 44f, 24f);
 
             // Включённый тумблер мягко светится акцентом — видно издалека.
             if (_knob > 0.05f)
@@ -357,7 +357,7 @@ namespace GameHelper
             // Цвет перетекает от Surface к акценту вместе с бегунком.
             Color fill = Theme.Mix(Theme.SurfaceRaised, Theme.AccentFrom, _knob);
             if (_hoverAmount > 0f) fill = Theme.Mix(fill, Color.White, 0.06f * _hoverAmount);
-            using (GraphicsPath path = Theme.RoundRect(track, 9f))
+            using (GraphicsPath path = Theme.RoundRect(track, 12f))
             {
                 using (SolidBrush b = new SolidBrush(fill))
                 {
@@ -376,8 +376,8 @@ namespace GameHelper
                 }
             }
 
-            float knobSize = 12f + _knob * 1.5f;
-            float knobX = track.X + 3f + _knob * (track.Width - knobSize - 4f);
+            float knobSize = 20f;
+            float knobX = track.X + 2f + _knob * (track.Width - knobSize - 4f);
             RectangleF knobRect = new RectangleF(knobX, track.Y + (track.Height - knobSize) / 2f, knobSize, knobSize);
             using (SolidBrush knob = new SolidBrush(Color.White))
             {
@@ -447,7 +447,7 @@ namespace GameHelper
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left) Capture();
+            if (e.Button == MouseButtons.Left) CaptureVk();
             else if (e.Button == MouseButtons.Right) Clear();
             base.OnMouseUp(e);
         }
@@ -455,7 +455,7 @@ namespace GameHelper
         /// <summary>Открывает окно записи: стеклянная карточка по центру окна,
         /// всегда в границах экрана. ЛКМ/ПКМ — кликом по окну, клавиши — в фокусе,
         /// боковые кнопки мыши — где угодно.</summary>
-        private void Capture()
+        private void CaptureVk()
         {
             if (_dialogOpen) return;
             Form owner = FindForm();
@@ -499,7 +499,7 @@ namespace GameHelper
 
         public string Label()
         {
-            if (_preset == HoldHidePreset.Custom) return KeyCaptureDialog.Name(_vk);
+            if (_preset == HoldHidePreset.Custom) return KeyCaptureDialog.KeyName(_vk);
             switch (_preset)
             {
                 case HoldHidePreset.F9: return "F9";
@@ -518,16 +518,16 @@ namespace GameHelper
             Theme.DrawText(g, _title, Theme.Body, _hover ? Theme.TextSoft : Theme.Muted, 0f, Height / 2f - 9f);
 
             RectangleF pill = new RectangleF(Math.Max(96f, Width * 0.42f) + 6f, 3f, Width - Math.Max(96f, Width * 0.42f) - 6f, Height - 6f);
+            bool bound = _preset != HoldHidePreset.Off;
             Color fill = _hover ? Theme.SurfaceHover : Theme.SurfaceRaised;
             using (GraphicsPath path = Theme.RoundRect(pill, Theme.RadiusSmall))
             using (SolidBrush b = new SolidBrush(fill))
             {
                 g.FillPath(b, path);
-                using (Pen pen = new Pen(_hover ? Theme.Border : Theme.BorderSoft, 1f))
+                using (Pen pen = new Pen(bound ? Theme.Alpha(Theme.Accent, 130) : (_hover ? Theme.Border : Theme.BorderSoft), bound ? 1.2f : 1f))
                     g.DrawPath(pen, path);
             }
-            bool bound = _preset != HoldHidePreset.Off;
-            Theme.DrawTextCentered(g, Label(), Theme.MonoBold, _hover ? Theme.Text : (bound ? Theme.TextSoft : Theme.Muted),
+            Theme.DrawTextCentered(g, Label(), Theme.MonoBold, _hover ? Theme.Text : (bound ? Theme.AccentBright : Theme.Muted),
                 new RectangleF(pill.X + 16f, pill.Y, pill.Width - 32f, pill.Height));
         }
     }

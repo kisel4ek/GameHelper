@@ -683,6 +683,9 @@ namespace GameHelper
             if (index == _activeIndex && _activePage != null) return;
             _titlePrev = _activePage != null ? _activePage.PageTitle : "";
             _titleStart = Environment.TickCount;
+            // Шапка обязана перерисоваться в том же кадре, иначе заголовок
+            // остаётся от прошлой страницы до случайной перерисовки.
+            Invalidate(new Rectangle(SidebarWidth, 0, Math.Max(1, Width - SidebarWidth), HeaderHeight));
             bool slide = animate && Anim.Smooth && IsHandleCreated && _activePage != null &&
                          _pageHost.ClientSize.Width > 0 && _pageHost.ClientSize.Height > 0;
 
@@ -1067,8 +1070,8 @@ namespace GameHelper
                 }
                 else
                 {
-                    Color from = done ? mint : Theme.AccentBright;
-                    Color to = done ? Theme.Mix(mint, Color.Black, 0.26f) : Theme.Accent;
+                    Color from = Theme.AccentBright;
+                    Color to = Theme.Accent;
                     using (LinearGradientBrush b = new LinearGradientBrush(
                         new RectangleF(r.X, r.Y, r.Width, r.Height + 1f), from, to, 90f))
                     {
@@ -1092,7 +1095,8 @@ namespace GameHelper
             float iconX = r.X + 26f;
             float iconY = r.Y + r.Height / 2f;
             string glyph = done ? "\u2713" : (bad ? "!" : (running ? "\u2026" : (update ? "\u2193" : "\u2191")));
-            Color fg = done ? Theme.BgDeep : (bad ? Theme.Danger : (running ? tint : (Theme.IsLight ? Theme.BgDeep : Color.White)));
+            // Светлая акцентная карточка — тёмный текст; тёмная карточка ошибки — светлый.
+            Color fg = bad ? Theme.Text : Theme.BgDeep;
             using (SolidBrush halo = new SolidBrush(Theme.Alpha(done ? Color.White : Theme.BgDeep, done ? 90 : (running ? 26 : 34))))
             {
                 g.FillEllipse(halo, iconX - 12f, iconY - 12f, 24f, 24f);
@@ -1105,7 +1109,7 @@ namespace GameHelper
             switch (mode)
             {
                 case ActionUpdate:
-                    title = "ОБНОВИТЬ";
+                    title = "Обновить";
                     sub = _updateInfo.Version + " · " + CompactBytes(_updateInfo.Size);
                     fgSub = Theme.IsLight ? Theme.Alpha(Theme.BgDeep, 195) : Theme.Alpha(Color.White, 210);
                     break;
@@ -1113,7 +1117,7 @@ namespace GameHelper
                     {
                         long size = _updateInfo != null ? _updateInfo.Size : 0;
                         long got = (long)(size * percent);
-                        title = "СКАЧИВАЕМ";
+                        title = "Скачиваем";
                         sub = size > 0
                             ? CompactBytes(got) + " / " + CompactBytes(size) + " · " + (int)(percent * 100f) + "%"
                             : (int)(percent * 100f) + "%";
@@ -1121,14 +1125,14 @@ namespace GameHelper
                         break;
                     }
                 case ActionUpdateError:
-                    title = "ПОВТОРИТЬ";
+                    title = "Повторить";
                     sub = "скачивание сорвалось";
                     fgSub = Theme.Alpha(Theme.Danger, 205);
                     break;
                 case ActionPublishing:
                     {
                         long total = _publishTotal;
-                        title = "ПУБЛИКУЕМ";
+                        title = "Публикуем";
                         sub = total > 0
                             ? CompactBytes(_publishSent) + " / " + CompactBytes(total) + " · " + (int)(percent * 100f) + "%"
                             : "готовим файл…";
@@ -1136,24 +1140,25 @@ namespace GameHelper
                         break;
                     }
                 case ActionPublished:
-                    title = "ВЫЛОЖЕНО";
+                    title = "Опубликовано";
                     sub = "увидят все · " + (_publishNote.Length > 0 ? _publishNote : Updater.Current);
                     fgSub = Theme.Alpha(Theme.BgDeep, 200);
                     break;
                 case ActionPublishError:
-                    title = "ПОВТОРИТЬ";
+                    title = "Повторить";
                     sub = "сервер не принял";
                     fgSub = Theme.Alpha(Theme.Danger, 205);
                     break;
                 default:
-                    title = "ВЫЛОЖИТЬ ВСЕМ";
+                    title = "Выпустить";
                     sub = CompactBytes(OwnBytes()) + " · для всех";
-                    fgSub = Theme.IsLight ? Theme.Alpha(Theme.BgDeep, 190) : Theme.Alpha(Color.White, 205);
+                    fgSub = Theme.Alpha(Theme.BgDeep, 205);
                     break;
             }
 
-            Theme.DrawText(g, title, Theme.SmallBold, fg, r.X + 48f, r.Y + 11f);
-            Theme.DrawText(g, sub, Theme.Tiny, fgSub, r.X + 48f, r.Y + 28f);
+            float textW = r.Width - 48f - 12f;
+            Theme.DrawText(g, Theme.Fit(title, Theme.SmallBold, textW), Theme.SmallBold, fg, r.X + 48f, r.Y + 11f);
+            Theme.DrawText(g, Theme.Fit(sub, Theme.Tiny, textW), Theme.Tiny, fgSub, r.X + 48f, r.Y + 28f);
         }
 
         private void DrawSidebar(Graphics g)
@@ -1208,33 +1213,6 @@ namespace GameHelper
                 g.DrawLine(line, 92f, 71f, SidebarWidth - 18f, 71f);
             }
 
-            int pulse = (int)(24f + 14f * Pulse());
-
-            // Стеклянный кружок активного раздела: скользит пружинно,
-            // акцентное свечение под ним «дышит».
-            float pillReveal = 1f;
-            int activeOrdinal = NavOrdinal(_activeIndex);
-            if (activeOrdinal >= 0) pillReveal = RevealAmount(activeOrdinal);
-            float slideY = 90f + _navVisual * 44f + (1f - pillReveal) * 12f;
-            RectangleF pill = new RectangleF(14f, slideY + 3f, 34f, 34f);
-            if (pillReveal > 0.01f)
-            {
-                Theme.DrawGlow(g, pill, 17f, Theme.Accent, pulse, 10f);
-                using (GraphicsPath pp = Theme.RoundRect(pill, 17f))
-                using (LinearGradientBrush b = new LinearGradientBrush(
-                    new RectangleF(pill.X, pill.Y, pill.Width, pill.Height + 1f),
-                    Theme.Alpha(Color.White, (int)(252f * pillReveal)),
-                    Theme.Alpha(Color.White, (int)(222f * pillReveal)), 90f))
-                {
-                    g.FillPath(b, pp);
-                }
-                using (GraphicsPath pp = Theme.RoundRect(pill, 17f))
-                using (LinearGradientBrush edge = new LinearGradientBrush(
-                    new RectangleF(pill.X, pill.Y, pill.Width, pill.Height * 2f),
-                    Color.FromArgb((int)(160f * pillReveal), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, pp);
-            }
-
             int[] visiblePages = VisibleNavPages();
             for (int item = 0; item < visiblePages.Length; item++)
             {
@@ -1252,24 +1230,25 @@ namespace GameHelper
                 r.Offset(0f, dy);
                 int itemAlpha = (int)(255f * e);
 
-                // Стеклянный кружок под иконкой: у активного — белый (рисуется
-                // скользящим кружком выше), у остальных — дышащее стекло.
-                if (!active)
+                // Подложка: активный — accent 12 %, ховер — 4 % белого.
+                // Размер строки всегда один: ничего не прыгает при выборе.
+                if (active)
                 {
-                    RectangleF glass = new RectangleF(r.X + 14f, r.Y + 3f, 34f, 34f);
-                    using (GraphicsPath gp = Theme.RoundRect(glass, 17f))
-                    {
-                        using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.Text, (int)((7f + 9f * hoverA) * e))))
-                            g.FillPath(b, gp);
-                        using (Pen pen = new Pen(Theme.Alpha(Theme.Text, (int)((12f + 36f * hoverA) * e)), 1f))
-                            g.DrawPath(pen, gp);
-                    }
+                    using (GraphicsPath apath = Theme.RoundRect(r, 12f))
+                    using (SolidBrush b = new SolidBrush(Theme.Alpha(Theme.Accent, (int)(31f * e))))
+                        g.FillPath(b, apath);
+                }
+                else if (hoverA > 0.01f)
+                {
+                    using (GraphicsPath hpath = Theme.RoundRect(r, 12f))
+                    using (SolidBrush brush = new SolidBrush(Theme.Alpha(Theme.Text, (int)(10f * hoverA * e))))
+                        g.FillPath(brush, hpath);
                 }
 
-                Color fg = active ? Theme.BgDeep
+                Color fg = active ? Theme.Text
                     : (hoverA > 0.01f ? Theme.Mix(Theme.Muted, Theme.TextSoft, hoverA) : Theme.Muted);
                 fg = Theme.Alpha(fg, itemAlpha);
-                float iconScale = 1f + 0.09f * hoverA; // иконка чуть приближается под курсором
+                float iconScale = 1f + 0.08f * hoverA;
                 DrawNavIconScaled(g, i, r.X + 24f, r.Y + r.Height / 2f, fg, iconScale);
                 Theme.DrawText(g, NavLabels[i], active ? Theme.BodyBold : Theme.Body, fg, r.X + 58f, r.Y + 11f);
             }
@@ -1730,7 +1709,6 @@ namespace GameHelper
                 using (Pen p = new Pen(edge, 1f)) g.DrawPath(p, path);
             }
 
-            Theme.DrawText(g, "GAMEHELPER", Theme.Tiny, Theme.MutedDim, SidebarWidth + 22f, 6f);
             if (_activePage != null)
             {
                 // Заголовок перелистывается: старый тает и уезжает вниз, новый
@@ -3255,7 +3233,6 @@ namespace GameHelper
                 _pulseTimer.Stop();
                 return;
             }
-            Invalidate(new Rectangle(0, 40, SidebarWidth, 120));          // логотип и капсула
             Invalidate(new Rectangle(SidebarWidth, Height - FooterHeight, 300, FooterHeight)); // статус
             Invalidate(new Rectangle(Width - 460, 12, 240, 42));          // чип игры
 

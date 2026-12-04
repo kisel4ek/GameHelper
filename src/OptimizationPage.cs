@@ -32,7 +32,7 @@ namespace GameHelper
         private bool _busy;
 
         public OptimizationPage(AppPreferences prefs)
-            : base("Оптимизация ПК", "Безопасные действия и глубокие твики")
+            : base("Оптимизация", "Безопасные действия и глубокие твики")
         {
             _prefs = prefs;
             _perf = MakeButton("Высокая производительность", 34, 164, delegate
@@ -99,7 +99,7 @@ namespace GameHelper
             });
 
             _boost = new ActionButton("БУСТ ИГРЫ", ActionKind.Primary);
-            _boost.SetBounds(846, 350, 164, 30);
+            _boost.SetBounds(826, 566, 170, 36);
             _boost.Click += delegate
             {
                 RunAction("Поднимаю приоритет выбранной игры...", false, delegate
@@ -252,11 +252,11 @@ namespace GameHelper
 
             RectangleF deep = new RectangleF(16f, 338f, 1012f, 320f);
             DrawCard(g, deep, "ГЛУБЖЕ · БЕЗ РИСКА", "Запись, планировщик, питание и память", Theme.Accent);
-            DrawDeepCaption(g, 34f, "DVR и Game Bar");
-            DrawDeepCaption(g, 232f, "планировщик и сеть");
-            DrawDeepCaption(g, 430f, "без троттлинга CPU");
-            DrawDeepCaption(g, 628f, "сжать рабочие наборы");
-            DrawDeepCaption(g, 826f, "прежние значения");
+            DrawDeepCaption(g, 34f, "Запись и Game Bar");
+            DrawDeepCaption(g, 232f, "Планировщик и сеть");
+            DrawDeepCaption(g, 430f, "Троттлинг CPU");
+            DrawDeepCaption(g, 628f, "Рабочие наборы");
+            DrawDeepCaption(g, 826f, "Откат значений");
 
             Theme.DrawText(g, "Перед изменением реестра GameHelper сохраняет прежние значения в", Theme.Small, Theme.TextSoft, 34f, 486f);
             Theme.DrawText(g, @"%APPDATA%\GameHelper\tweaks-backup.ini — кнопка «Откатить» вернёт всё обратно.", Theme.Small, Theme.TextSoft, 34f, 504f);

@@ -193,6 +193,29 @@ namespace GameHelper
             if (!moving) _anim.Stop();
         }
 
+        /// <summary>КАПС-подписи приводим к Sentence case в одном месте:
+        /// все кнопки приложения звучат одинаково, строки вызова не трогаем.</summary>
+        private static string Display(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            bool hasLetter = false, allCaps = true;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (!char.IsLetter(c)) continue;
+                hasLetter = true;
+                if (char.IsLower(c)) { allCaps = false; break; }
+            }
+            if (!hasLetter || !allCaps) return s;
+            string lower = s.ToLowerInvariant();
+            return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
+        }
+
+        private string Shown()
+        {
+            return Display(Caption);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -265,7 +288,8 @@ namespace GameHelper
             // Иконка и подпись центрируются вместе.
             float iconW = ShowPlay ? 10f : 0f;
             float gap = ShowPlay ? 9f : 0f;
-            SizeF ts = g.MeasureString(Caption, Theme.BodyBold);
+            string shown = Shown();
+            SizeF ts = g.MeasureString(shown, Theme.BodyBold);
             float total = iconW + gap + ts.Width;
             float startX = Math.Max(8f, (Width - total) / 2f);
             float cy = Height / 2f + press * 0.8f;
@@ -289,7 +313,7 @@ namespace GameHelper
             {
                 sf.LineAlignment = StringAlignment.Center;
                 sf.FormatFlags = StringFormatFlags.NoWrap;
-                g.DrawString(Caption, Theme.BodyBold, tb, startX + iconW + gap, cy, sf);
+                g.DrawString(shown, Theme.BodyBold, tb, startX + iconW + gap, cy, sf);
             }
         }
 

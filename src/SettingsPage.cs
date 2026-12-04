@@ -67,13 +67,13 @@ namespace GameHelper
             _startWithWindows.ValueChanged += delegate { ApplyToggle(); };
             Controls.Add(_startWithWindows);
 
-            _smoothAnimations = new LabeledToggle("Анимации 60 FPS (Вкл/Выкл)", prefs.SmoothAnimations);
-            _smoothAnimations.SetBounds(34, 360, 464, 28);
+            _smoothAnimations = new LabeledToggle("Плавные анимации", prefs.SmoothAnimations);
+            _smoothAnimations.SetBounds(34, 344, 464, 28);
             _smoothAnimations.ValueChanged += delegate { ApplyToggle(); };
             Controls.Add(_smoothAnimations);
 
             _theme = new ChoiceRow("Оформление", Theme.ThemeNames, ThemeIndex());
-            _theme.SetBounds(34, 392, 464, 34);
+            _theme.SetBounds(34, 376, 464, 34);
             _theme.ValueChanged += delegate
             {
                 if (_loading) return;
@@ -92,22 +92,22 @@ namespace GameHelper
             Controls.Add(_hudHotkey);
 
             _holdHide = new BindRow("Удерживать — скрыть", "БИНД: УДЕРЖАНИЕ — СКРЫТЬ", prefs.HoldHide, prefs.HoldHideCustomVk);
-            _holdHide.SetBounds(34, 282, 464, 34);
+            _holdHide.SetBounds(34, 274, 464, 34);
             _holdHide.BindChanged += delegate { ApplyChoice(); };
             Controls.Add(_holdHide);
 
             _hideToggle = new BindRow("Нажатие — скрыть прицел", "БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ", prefs.HideToggle, prefs.HideToggleCustomVk);
-            _hideToggle.SetBounds(34, 320, 464, 34);
+            _hideToggle.SetBounds(34, 312, 464, 34);
             _hideToggle.BindChanged += delegate { ApplyChoice(); };
             Controls.Add(_hideToggle);
 
             _export = new ActionButton("ЭКСПОРТ НАСТРОЕК", ActionKind.Soft);
-            _export.SetBounds(550, 70, 220, 38);
+            _export.SetBounds(550, 70, 218, 38);
             _export.Click += delegate { if (ExportRequested != null) ExportRequested(this, EventArgs.Empty); };
             Controls.Add(_export);
 
             _import = new ActionButton("ИМПОРТ", ActionKind.Soft);
-            _import.SetBounds(782, 70, 228, 38);
+            _import.SetBounds(782, 70, 218, 38);
             _import.Click += delegate { if (ImportRequested != null) ImportRequested(this, EventArgs.Empty); };
             Controls.Add(_import);
 
@@ -131,7 +131,7 @@ namespace GameHelper
             _admin = AdminGate.IsAdmin;
             if (_admin)
             {
-                _publish = new ActionButton("ВЫПУСТИТЬ ОБНОВЛЕНИЕ ДЛЯ ВСЕХ", ActionKind.Primary);
+                _publish = new ActionButton("Выпустить обновление для всех", ActionKind.Primary);
                 _publish.SetBounds(550, 330, 460, 38);
                 _publish.Click += delegate
                 {
@@ -259,7 +259,7 @@ namespace GameHelper
 
             Theme.DrawText(g, "Папка настроек:", Theme.Small, Theme.Muted, 34, 500);
             Theme.DrawText(g, ConfigStore.Folder, Theme.Tiny, Theme.MutedDim, 128, 502);
-            Theme.DrawText(g, "Клик по строке — записать клавишу, правый клик — сброс. Удержание скрывает, «Нажатие» — переключает.", Theme.Tiny, Theme.MutedDim, 34, 432);
+            Theme.DrawText(g, "Клик — записать бинд в окне, правый клик — сброс. Удержание скрывает прицел, «Нажатие» — переключает.", Theme.Tiny, Theme.MutedDim, 34, 418);
         }
     }
 }

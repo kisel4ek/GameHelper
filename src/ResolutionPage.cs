@@ -42,7 +42,7 @@ namespace GameHelper
         public event EventHandler Changed;
 
         public ResolutionPage(AppPreferences prefs)
-            : base("Разрешение игры", "Размер окна игры без смены режима Windows")
+            : base("Разрешение", "Размер окна игры без смены режима Windows")
         {
             _prefs = prefs;
             _original = DisplayManager.GetCurrent();
@@ -612,7 +612,8 @@ namespace GameHelper
             Theme.DrawText(g, "Аргументы запуска (необязательно)", Theme.Tiny, Theme.MutedDim, 690f, 132f);
 
             Theme.DrawText(g, "РАСТЯЖЕНИЕ ОКНА", Theme.Tiny, Theme.Accent, 690f, 238f);
-            Theme.DrawText(g, "WGC захватывает выбранное окно; D3D11 масштабирует кадр на монитор.", Theme.Tiny, Theme.Muted, 690f, 488f);
+            Theme.DrawText(g, "WGC захватывает выбранное окно;", Theme.Tiny, Theme.Muted, 690f, 482f);
+            Theme.DrawText(g, "D3D11 масштабирует кадр на монитор.", Theme.Tiny, Theme.Muted, 690f, 498f);
 
             RectangleF note = new RectangleF(690f, 510f, 320f, 112f);
             using (GraphicsPath p = Theme.RoundRect(note, Theme.CardRadius))

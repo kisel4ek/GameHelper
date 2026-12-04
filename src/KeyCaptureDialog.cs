@@ -101,9 +101,13 @@ namespace GameHelper
             // Пульсирующая рамка — видно, что окно ждёт нажатие.
             if (++_pulseTick % 6 == 0) Invalidate();
 
-            // Клавиатура пишется только когда окно записи в фокусе: набор текста
-            // в других программах не должен забивать бинд случайными клавишами.
+            // Клавиатура пишется только когда окно в фокусе И курсор над ним:
+            // открытая игра или браузер не забивают бинд своими клавишами.
             bool foreground = GetForegroundWindow() == Handle;
+            POINT curChk = new POINT();
+            GetCursorPos(out curChk);
+            Rectangle self = new Rectangle(Location, Size);
+            foreground = foreground && self.Contains(curChk.X, curChk.Y);
 
             if (foreground && (GetAsyncKeyState(0x1B) & 0x8000) != 0) // Esc — отмена
             {
@@ -112,9 +116,8 @@ namespace GameHelper
                 return;
             }
 
-            POINT cur = new POINT();
-            GetCursorPos(out cur);
-            Rectangle bounds = new Rectangle(Location, Size);
+            POINT cur = curChk;
+            Rectangle bounds = self;
 
             for (int vk = 0x01; vk <= 0xFE; vk++)
             {
@@ -175,14 +178,14 @@ namespace GameHelper
             Theme.DrawText(g, Title, Theme.Tiny, Theme.Accent, 34f, 21f);
             Theme.DrawText(g, "Нажми клавишу или кнопку мыши", Theme.CardTitle, Theme.Text, 24f, 44f);
 
-            Theme.DrawText(g, "Клавиши — окно в фокусе", Theme.Small, Theme.Muted, 24f, 76f);
+            Theme.DrawText(g, "Клавиши — окно в фокусе, курсор на нём", Theme.Small, Theme.Muted, 24f, 76f);
             Theme.DrawText(g, "ЛКМ и ПКМ — клик по этому окну", Theme.Small, Theme.Muted, 24f, 96f);
             Theme.DrawText(g, "Mouse 4/5 и средняя — где угодно", Theme.Small, Theme.Muted, 24f, 116f);
             Theme.DrawText(g, "Esc — отмена", Theme.Tiny, Theme.MutedDim, 24f, 140f);
         }
 
         /// <summary>Читаемое имя клавиши для отображения в списке.</summary>
-        public static string Name(int vk)
+        public static string KeyName(int vk)
         {
             if (vk <= 0) return "Выключено";
             switch (vk)

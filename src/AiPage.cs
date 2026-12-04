@@ -425,7 +425,7 @@ namespace GameHelper
         public event EventHandler PinRequested;
 
         public AiPage()
-            : base("AI Ассистент", "Консоль · ответ даёт ваш сервер")
+            : base("AI", "Консоль · ответ даёт ваш сервер")
         {
             _copyAnim = new PacedTimer();
             _copyAnim.Interval = Anim.FrameMs;
@@ -547,7 +547,7 @@ namespace GameHelper
 
             License.Load();
 
-            AddMessage(1, "GAMEHELPER // CODEX GAME ENGINE\n" +
+            AddMessage(1, "GAMEHELPER · AI\n" +
                 "консоль готова. задайте вопрос по игре — ответ придёт с вашего сервера.\n" +
                 "команды и параметры будут в плашках с кнопкой COPY.");
 
