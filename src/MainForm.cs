@@ -26,6 +26,8 @@ namespace GameHelper
         private const int HudHotkeyId = 0x4F;
         private const int CaptureToggleHotkeyId = 0x71;
         private const int CaptureStopHotkeyId = 0x72;
+        private const int MenuHotkeyId = 0x73;      // Ctrl+Alt+M — показать/скрыть панель
+        private const int CycleHotkeyId = 0x74;     // Ctrl+Alt+V — следующий прицел
         private const int WM_HOTKEY = 0x0312;
         private const int WM_DISPLAYCHANGE = 0x007E;
         private const uint MOD_ALT = 0x0001;
@@ -54,6 +56,11 @@ namespace GameHelper
         private readonly AiPage _aiPage;
         private readonly Timer _gameTimer;
         private readonly Timer _holdTimer;
+        private PacedTimer _toastTimer;
+        private readonly List<ToastItem> _toasts = new List<ToastItem>();
+        private ToolStripMenuItem _trayProfiles;
+        private ToolStripMenuItem _trayPanel;
+        private bool _trayExplained;
         private bool _holdKeyDown;
         private bool _holdHidden;
         private bool _toggleKeyDown;
@@ -88,6 +95,18 @@ namespace GameHelper
         private readonly GamePage[] _pages;
         private GamePage _activePage;
         private int _activeIndex = -1;
+
+        private sealed class ToastItem
+        {
+            public string Text;
+            public int Start;
+        }
+
+        private const int ToastLife = 2600;
+        private const int ToastOut = 320;
+        private const int ToastWidth = 320;
+        private const int ToastHeight = 40;
+        private const int ToastGap = 10;
 
         private readonly PageHost _pageHost;
         private readonly ActionButton _toggleButton;
@@ -273,6 +292,7 @@ namespace GameHelper
 
             _settingsPage = new SettingsPage(_prefs);
             _settingsPage.Changed += delegate { ApplyGeneralSettings(); };
+            Toast.Raised += OnToastRaised;
             _settingsPage.PublishRequested += delegate { PublishBuild(); };
             _settingsPage.ExportRequested += delegate { ExportSettings(); };
             _settingsPage.ImportRequested += delegate { ImportSettings(); };
@@ -353,6 +373,10 @@ namespace GameHelper
             _navTimer = new PacedTimer();
             _navTimer.Interval = Anim.FrameMs;
             _navTimer.Tick += OnNavTick;
+
+            _toastTimer = new PacedTimer();
+            _toastTimer.Interval = Anim.FrameMs;
+            _toastTimer.Tick += OnToastTick;
 
             _hoverTimer = new PacedTimer();
             _hoverTimer.Interval = Anim.FrameMs;
@@ -440,6 +464,8 @@ namespace GameHelper
             ApplyHudHotkey();
             RegisterHotKey(Handle, CaptureToggleHotkeyId, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.S);
             RegisterHotKey(Handle, CaptureStopHotkeyId, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, (uint)Keys.S);
+            RegisterHotKey(Handle, MenuHotkeyId, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.M);
+            RegisterHotKey(Handle, CycleHotkeyId, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)Keys.V);
             ApplyMacroBinding();
         }
 
@@ -512,9 +538,10 @@ namespace GameHelper
                 }
                 if (clip.Top < HeaderHeight)
                     DrawPropertyTabs(g);
-                if (clip.Bottom > Height - FooterHeight)
+                if (clip.Bottom > Height - FooterHeight - 230)
                 {
                     DrawFooter(g);
+                    DrawToasts(g);
                 }
             }
 
@@ -1651,7 +1678,9 @@ namespace GameHelper
                 }
                 bool shownNow = _overlayVisible && !_holdHidden && !_toggleHidden;
                 Theme.DrawText(g, shownNow ? "Прицел на экране" : "Прицел скрыт", Theme.BodyBold, shownNow ? Theme.Text : Theme.TextSoft, cx + 13f, top + 9f);
-                string hint = _hotkeyRegistered ? HotkeyText() + " — включить или скрыть в любой момент" : "Горячая клавиша занята — используйте кнопку справа";
+                string hint = _hotkeyRegistered
+                    ? HotkeyText() + " — прицел · Ctrl+Alt+V — сменить · Ctrl+Alt+M — панель"
+                    : "Горячая клавиша занята — используйте кнопку справа";
                 Theme.DrawText(g, hint, Theme.Tiny, Theme.MutedDim, cx + 13f, top + 27f);
             }
 
@@ -2285,6 +2314,7 @@ namespace GameHelper
             string status = automatic ? "Автопрофиль: " + p.Name + " применён." : "Профиль «" + p.Name + "» применён.";
             if (errors.Count > 0) status += " " + string.Join(" ", errors.ToArray());
             if (_profilesPage != null) _profilesPage.SetStatus(status, errors.Count == 0);
+            Toast.Show(status.TrimEnd('.'));
             ScheduleSave();
             Invalidate();
         }
@@ -2693,6 +2723,7 @@ namespace GameHelper
             }
             UpdateOverlayButton();
             UpdateTrayText();
+            Toast.Show(_overlayVisible ? "Прицел показан" : "Прицел скрыт");
             Invalidate();
         }
 
@@ -2955,6 +2986,16 @@ namespace GameHelper
             };
             _trayMenu.Items.Add(_trayHud);
 
+            _trayProfiles = new ToolStripMenuItem("Профили");
+            _trayProfiles.ForeColor = Theme.Text;
+            _trayProfiles.DropDown.Font = Theme.Body;
+            _trayMenu.Items.Add(_trayProfiles);
+
+            _trayPanel = new ToolStripMenuItem("Скрыть панель");
+            _trayPanel.ForeColor = Theme.Text;
+            _trayPanel.Click += delegate { TogglePanel(); };
+            _trayMenu.Items.Add(_trayPanel);
+
             _trayMenu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem exit = new ToolStripMenuItem("Выход");
@@ -2971,7 +3012,7 @@ namespace GameHelper
             _tray.Text = "GameHelper — прицелы, макросы и HUD";
             _tray.ContextMenuStrip = _trayMenu;
             _tray.Visible = true;
-            _tray.DoubleClick += delegate { ShowApp(); };
+            _tray.DoubleClick += delegate { TogglePanel(); };
             _trayMenu.Opening += delegate { UpdateTrayText(); };
         }
 
@@ -2979,6 +3020,186 @@ namespace GameHelper
         {
             if (_trayToggle != null) _trayToggle.Text = _overlayVisible ? "Скрыть прицел" : "Показать прицел";
             if (_trayHud != null) _trayHud.Text = _hudVisible ? "Скрыть HUD" : "Показать HUD";
+            if (_trayPanel != null) _trayPanel.Text = Visible ? "Скрыть панель" : "Показать панель";
+            if (_trayProfiles != null) RebuildTrayProfiles();
+        }
+
+        /// <summary>Подменю «Профили»: переключение игрового профиля прямо из трея.</summary>
+        private void RebuildTrayProfiles()
+        {
+            ToolStripMenuItem menu = _trayProfiles;
+            menu.DropDownItems.Clear();
+            bool any = false;
+            if (_profiles != null)
+            {
+                for (int i = 0; i < _profiles.Count; i++)
+                {
+                    GameProfile p = _profiles[i];
+                    if (p == null || string.IsNullOrEmpty(p.Name)) continue;
+                    any = true;
+                    GameProfile captured = p;
+                    ToolStripMenuItem one = new ToolStripMenuItem(p.Name);
+                    one.ForeColor = Theme.Text;
+                    if (!string.IsNullOrEmpty(p.CrosshairPresetId) &&
+                        string.Equals(p.CrosshairPresetId, _selectedId, StringComparison.OrdinalIgnoreCase)) one.Checked = true;
+                    one.Click += delegate { ApplyProfile(captured, false); };
+                    menu.DropDownItems.Add(one);
+                }
+            }
+            if (!any)
+            {
+                ToolStripMenuItem empty = new ToolStripMenuItem("Профилей пока нет — создайте на странице «Игры»");
+                empty.ForeColor = Theme.Muted;
+                empty.Enabled = false;
+                menu.DropDownItems.Add(empty);
+            }
+        }
+
+        /// <summary>Ctrl+Alt+M или двойной клик по значку в трее: панель прячется,
+        /// прицел и HUD продолжают работать.</summary>
+        private void TogglePanel()
+        {
+            if (Visible || !IsDisposed)
+            {
+                if (Visible)
+                {
+                    Hide();
+                    return;
+                }
+            }
+            ShowApp();
+            Toast.Show("Панель показана — Ctrl+Alt+M снова её скроет");
+        }
+
+        /// <summary>Ctrl+Alt+V: следующий прицел из списка пресетов — можно менять прямо в игре.</summary>
+        private void CycleCrosshairPreset()
+        {
+            int index = -1;
+            for (int i = 0; i < Presets.All.Length; i++)
+            {
+                if (string.Equals(Presets.All[i].Id, _selectedId, StringComparison.OrdinalIgnoreCase)) { index = i; break; }
+            }
+            if (index < 0)
+            {
+                for (int i = 0; i < Presets.All.Length; i++)
+                {
+                    if (Presets.All[i].Style == _settings.Style && Presets.All[i].ShowDot == _settings.ShowDot) { index = i; break; }
+                }
+            }
+            int next = (index + 1) % Presets.All.Length;
+            CrosshairPreset preset = Presets.All[next];
+            ApplyPreset(preset);
+            Toast.Show("Прицел: " + preset.Name);
+        }
+
+        /// <summary>Свернуть в трей с разовым объяснением (вместо диалога при закрытии).</summary>
+        private void HideToTray()
+        {
+            Hide();
+            if (!_trayExplained)
+            {
+                _trayExplained = true;
+                if (_tray != null)
+                    _tray.ShowBalloonTip(4000, "GameHelper",
+                        "Свернулся в трей — прицел и HUD продолжают работать. Выход — правый клик по значку.",
+                        ToolTipIcon.None);
+            }
+        }
+
+        private void OnToastRaised(string text)
+        {
+            if (_closing || IsDisposed || !IsHandleCreated) return;
+            try
+            {
+                BeginInvoke(new MethodInvoker(delegate { AddToast(text); }));
+            }
+            catch
+            {
+            }
+        }
+
+        private void AddToast(string text)
+        {
+            if (_closing || IsDisposed) return;
+            ToastItem item = new ToastItem();
+            item.Text = text.Length > 90 ? text.Substring(0, 90) + "…" : text;
+            item.Start = Environment.TickCount;
+            _toasts.Add(item);
+            while (_toasts.Count > 3) _toasts.RemoveAt(0);
+            if (_toastTimer != null && !_toastTimer.Enabled) _toastTimer.Start();
+            Invalidate(ToastAreaRect());
+        }
+
+        private Rectangle ToastAreaRect()
+        {
+            int count = Math.Max(1, _toasts.Count + 1);
+            int bottom = Height - FooterHeight - 14;
+            return new Rectangle(Width - 380, bottom - count * 50 - 12, 392, count * 50 + 24);
+        }
+
+        private void OnToastTick(object sender, EventArgs e)
+        {
+            if (_closing || IsDisposed)
+            {
+                if (_toastTimer != null) _toastTimer.Stop();
+                return;
+            }
+            if (_toasts.Count == 0)
+            {
+                _toastTimer.Stop();
+                return;
+            }
+            int now = Environment.TickCount;
+            bool removed = false;
+            for (int i = _toasts.Count - 1; i >= 0; i--)
+            {
+                if (now - _toasts[i].Start > ToastLife + ToastOut)
+                {
+                    _toasts.RemoveAt(i);
+                    removed = true;
+                }
+            }
+            Invalidate(ToastAreaRect());
+            if (removed) Invalidate(ToastAreaRect());
+        }
+
+        private void DrawToasts(Graphics g)
+        {
+            if (_toasts.Count == 0) return;
+            int now = Environment.TickCount;
+            int bottom = Height - FooterHeight - 14;
+            for (int i = _toasts.Count - 1; i >= 0; i--)
+            {
+                ToastItem item = _toasts[i];
+                int age = now - item.Start;
+                float a = 1f;
+                if (age < 220) a = age / 220f;
+                else if (age > ToastLife) a = 1f - (age - ToastLife) / (float)ToastOut;
+                if (a < 0f) a = 0f;
+                if (a > 1f) a = 1f;
+                int alpha = (int)(a * 255f);
+                float slide = (1f - a) * 16f;
+                int idx = _toasts.Count - 1 - i;
+                RectangleF r = new RectangleF(
+                    Width - ToastWidth - 24f,
+                    bottom - (idx + 1) * (ToastHeight + ToastGap) + slide,
+                    ToastWidth, ToastHeight);
+                using (GraphicsPath path = Theme.RoundRect(r, Theme.RadiusSmall))
+                using (SolidBrush fill = new SolidBrush(Theme.Alpha(Theme.SurfaceRaised, alpha)))
+                {
+                    g.FillPath(fill, path);
+                }
+                using (GraphicsPath path = Theme.RoundRect(r, Theme.RadiusSmall))
+                using (Pen pen = new Pen(Theme.Alpha(Theme.Border, alpha), 1f))
+                {
+                    g.DrawPath(pen, path);
+                }
+                using (SolidBrush dot = new SolidBrush(Theme.Alpha(Theme.Accent, alpha)))
+                {
+                    g.FillEllipse(dot, r.X + 14f, r.Y + r.Height / 2f - 3f, 6f, 6f);
+                }
+                Theme.DrawText(g, item.Text, Theme.Body, Theme.Alpha(Theme.TextSoft, alpha), r.X + 30f, r.Y + r.Height / 2f - 9f);
+            }
         }
 
         private void ShowApp()
@@ -3204,6 +3425,16 @@ namespace GameHelper
                     if (_resolutionPage != null) _resolutionPage.StopCapture();
                     return;
                 }
+                if (id == MenuHotkeyId)
+                {
+                    TogglePanel();
+                    return;
+                }
+                if (id == CycleHotkeyId)
+                {
+                    CycleCrosshairPreset();
+                    return;
+                }
                 if (id == HudHotkeyId)
                 {
                     _prefs.HudEnabled = !_prefs.HudEnabled;
@@ -3229,20 +3460,13 @@ namespace GameHelper
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_allowClose && (_overlayVisible || _hudVisible) && e.CloseReason == CloseReason.UserClosing)
+            if (!_allowClose && e.CloseReason == CloseReason.UserClosing)
             {
-                string what = _overlayVisible && _hudVisible ? "прицел и HUD" : (_overlayVisible ? "прицел" : "HUD");
-                DialogResult result = MessageBox.Show(
-                    this,
-                    "На экране сейчас " + what + ". Закрыть GameHelper?",
-                    "GameHelper",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (result != DialogResult.Yes)
-                {
-                    e.Cancel = true;
-                    return;
-                }
+                // Крестик сворачивает в трей: прицел и HUD продолжают работать.
+                // Реальный выход — правый клик по значку в трее.
+                e.Cancel = true;
+                HideToTray();
+                return;
             }
 
             _closing = true;
@@ -3288,6 +3512,8 @@ namespace GameHelper
             }
             UnregisterHotKey(Handle, CaptureToggleHotkeyId);
             UnregisterHotKey(Handle, CaptureStopHotkeyId);
+            UnregisterHotKey(Handle, MenuHotkeyId);
+            UnregisterHotKey(Handle, CycleHotkeyId);
             if (_macro != null) _macro.Stop();
             if (_mouseHook != null) _mouseHook.Stop();
 
@@ -3318,6 +3544,7 @@ namespace GameHelper
             _introTimer.Dispose();
             _pageTimer.Dispose();
             _navTimer.Dispose();
+            if (_toastTimer != null) _toastTimer.Dispose();
             _filterTimer.Dispose();
             ColorGrade.Restore();
             _fitTimer.Dispose();

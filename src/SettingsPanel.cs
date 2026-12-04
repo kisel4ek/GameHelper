@@ -507,6 +507,7 @@ namespace GameHelper
             _preset = HoldHidePreset.Off;
             _vk = 0;
             Invalidate();
+            Toast.Show("Бинд сброшен");
             Raise();
         }
 
@@ -1311,10 +1312,14 @@ namespace GameHelper
         private void OnBindChanged(object sender, EventArgs e)
         {
             if (_updating) return;
+            bool holdChanged = _holdHide.Preset != _prefs.HoldHide || _holdHide.Vk != _prefs.HoldHideCustomVk;
+            bool toggleChanged = _hideToggle.Preset != _prefs.HideToggle || _hideToggle.Vk != _prefs.HideToggleCustomVk;
             _prefs.HoldHide = _holdHide.Preset;
             _prefs.HoldHideCustomVk = _holdHide.Vk;
             _prefs.HideToggle = _hideToggle.Preset;
             _prefs.HideToggleCustomVk = _hideToggle.Vk;
+            if (holdChanged) Toast.Show("Бинд записан: " + _holdHide.Label());
+            if (toggleChanged) Toast.Show("Бинд записан: " + _hideToggle.Label());
             RaisePreferencesChanged();
         }
 

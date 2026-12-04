@@ -93,12 +93,12 @@ namespace GameHelper
 
             _holdHide = new BindRow("Удерживать — скрыть", "БИНД: УДЕРЖАНИЕ — СКРЫТЬ", prefs.HoldHide, prefs.HoldHideCustomVk);
             _holdHide.SetBounds(34, 282, 464, 34);
-            _holdHide.BindChanged += delegate { RaiseChanged(); };
+            _holdHide.BindChanged += delegate { ApplyChoice(); };
             Controls.Add(_holdHide);
 
             _hideToggle = new BindRow("Нажатие — скрыть прицел", "БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ", prefs.HideToggle, prefs.HideToggleCustomVk);
             _hideToggle.SetBounds(34, 320, 464, 34);
-            _hideToggle.BindChanged += delegate { RaiseChanged(); };
+            _hideToggle.BindChanged += delegate { ApplyChoice(); };
             Controls.Add(_hideToggle);
 
             _export = new ActionButton("ЭКСПОРТ НАСТРОЕК", ActionKind.Soft);
@@ -200,15 +200,19 @@ namespace GameHelper
             _prefs.Hotkey = (HotkeyPreset)_hotkey.SelectedIndex;
             _prefs.HudHotkey = (HudHotkeyPreset)_hudHotkey.SelectedIndex;
 
-            if (_holdHide.Preset != _prefs.HoldHide || _holdHide.Vk != _prefs.HoldHideCustomVk)
+            bool holdChanged = _holdHide.Preset != _prefs.HoldHide || _holdHide.Vk != _prefs.HoldHideCustomVk;
+            bool toggleChanged = _hideToggle.Preset != _prefs.HideToggle || _hideToggle.Vk != _prefs.HideToggleCustomVk;
+            if (holdChanged)
             {
                 _prefs.HoldHide = _holdHide.Preset;
                 _prefs.HoldHideCustomVk = _holdHide.Vk;
+                Toast.Show("Бинд записан: " + _holdHide.Label());
             }
-            if (_hideToggle.Preset != _prefs.HideToggle || _hideToggle.Vk != _prefs.HideToggleCustomVk)
+            if (toggleChanged)
             {
                 _prefs.HideToggle = _hideToggle.Preset;
                 _prefs.HideToggleCustomVk = _hideToggle.Vk;
+                Toast.Show("Бинд записан: " + _hideToggle.Label());
             }
             RaiseChanged();
         }
