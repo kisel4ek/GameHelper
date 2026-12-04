@@ -675,7 +675,8 @@ namespace GameHelper
         private readonly ChoiceRow _mode;
         private readonly ChoiceRow _monitor;
         private readonly ChoiceRow _hotkey;
-        private readonly ChoiceRow _holdHide;
+        private readonly BindRow _holdHide;
+        private readonly BindRow _hideToggle;
 
         private readonly LinkButton _reset;
         private readonly ColorSwatch[] _swatches;
@@ -728,7 +729,8 @@ namespace GameHelper
             _mode = new ChoiceRow("Режим", new string[] { "Компактный", "Полный экран", "Авто" }, (int)prefs.Mode);
             _monitor = new ChoiceRow("Экран", GetMonitorOptions(), prefs.MonitorIndex);
             _hotkey = new ChoiceRow("Клавиша", new string[] { "Ctrl + Alt + X", "F8", "Insert", "Ctrl + Alt + C" }, (int)prefs.Hotkey);
-            _holdHide = new ChoiceRow("Удержание — скрыть", new string[] { "Выключено", "F9", "F7", "Right Alt", "Mouse 4", "Mouse 5" }, (int)prefs.HoldHide);
+            _holdHide = new BindRow("Удержание — скрыть", "БИНД: УДЕРЖАНИЕ — СКРЫТЬ", prefs.HoldHide, prefs.HoldHideCustomVk);
+            _hideToggle = new BindRow("Нажатие — скрыть прицел", "БИНД: НАЖАТИЕ — СКРЫТЬ ПРИЦЕЛ", prefs.HideToggle, prefs.HideToggleCustomVk);
 
             _reset = new LinkButton();
             _reset.Label = "СБРОС";
@@ -769,6 +771,7 @@ namespace GameHelper
             Controls.Add(_monitor);
             Controls.Add(_hotkey);
             Controls.Add(_holdHide);
+            Controls.Add(_hideToggle);
             Controls.Add(_reset);
             for (int i = 0; i < _swatches.Length; i++) Controls.Add(_swatches[i]);
             Controls.Add(_customSwatch);
@@ -797,7 +800,8 @@ namespace GameHelper
             _mode.ValueChanged += OnChoiceChanged;
             _monitor.ValueChanged += OnChoiceChanged;
             _hotkey.ValueChanged += OnChoiceChanged;
-            _holdHide.ValueChanged += OnChoiceChanged;
+            _holdHide.BindChanged += OnBindChanged;
+            _hideToggle.BindChanged += OnBindChanged;
             _reset.Click += delegate { if (ResetRequested != null) ResetRequested(this, EventArgs.Empty); };
             for (int i = 0; i < _swatches.Length; i++)
             {
@@ -860,7 +864,8 @@ namespace GameHelper
             _imageScale.Value = _settings.ImageScale;
             _mode.SetIndexSilent((int)_prefs.Mode);
             _hotkey.SetIndexSilent((int)_prefs.Hotkey);
-            _holdHide.SetIndexSilent((int)_prefs.HoldHide);
+            _holdHide.Init(_prefs.HoldHide, _prefs.HoldHideCustomVk);
+            _hideToggle.Init(_prefs.HideToggle, _prefs.HideToggleCustomVk);
             RefreshMonitorOptions();
             RefreshColorSelection();
             _updating = false;
@@ -948,7 +953,9 @@ namespace GameHelper
             _keepOnTop.Visible = page2;
 
             _hotkey.Visible = page3;
-            _holdHide.Visible = page3;
+            bool bindPages = page0 || page3;
+            _holdHide.Visible = bindPages;
+            _hideToggle.Visible = bindPages;
             _startWithWindows.Visible = page3;
             _showOnStart.Visible = page3;
 
@@ -996,8 +1003,15 @@ namespace GameHelper
             {
                 _hotkey.SetBounds(20, 54, 550, 34);
                 _holdHide.SetBounds(20, 92, 550, 34);
-                _startWithWindows.SetBounds(20, 132, 270, 28);
-                _showOnStart.SetBounds(20, 166, 270, 28);
+                _hideToggle.SetBounds(20, 130, 550, 34);
+                _startWithWindows.SetBounds(20, 170, 270, 28);
+                _showOnStart.SetBounds(20, 200, 270, 28);
+            }
+            if (page0)
+            {
+                // Пустое место под слайдерами вкладки «Прицел»: бинды скрытия прицела.
+                _holdHide.SetBounds(20, 250, 550, 30);
+                _hideToggle.SetBounds(20, 288, 550, 30);
             }
             else
             {
@@ -1044,8 +1058,8 @@ namespace GameHelper
             }
             else if (_activeTab == 3)
             {
-                Theme.DrawText(g, "Автозапуск добавляет приложение", Theme.Tiny, Theme.MutedDim, 20f, 204f);
-                Theme.DrawText(g, "в автозагрузку Windows.", Theme.Tiny, Theme.MutedDim, 20f, 216f);
+                Theme.DrawText(g, "Автозапуск добавляет приложение", Theme.Tiny, Theme.MutedDim, 20f, 236f);
+                Theme.DrawText(g, "в автозагрузку Windows.", Theme.Tiny, Theme.MutedDim, 20f, 248f);
             }
             else
             {
@@ -1188,7 +1202,16 @@ namespace GameHelper
             _prefs.Mode = (OverlayMode)_mode.SelectedIndex;
             _prefs.MonitorIndex = _monitor.SelectedIndex;
             _prefs.Hotkey = (HotkeyPreset)_hotkey.SelectedIndex;
-            _prefs.HoldHide = (HoldHidePreset)_holdHide.SelectedIndex;
+            RaisePreferencesChanged();
+        }
+
+        private void OnBindChanged(object sender, EventArgs e)
+        {
+            if (_updating) return;
+            _prefs.HoldHide = _holdHide.Preset;
+            _prefs.HoldHideCustomVk = _holdHide.Vk;
+            _prefs.HideToggle = _hideToggle.Preset;
+            _prefs.HideToggleCustomVk = _hideToggle.Vk;
             RaisePreferencesChanged();
         }
 
